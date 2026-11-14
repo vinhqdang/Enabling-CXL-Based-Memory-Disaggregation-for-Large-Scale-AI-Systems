@@ -95,7 +95,7 @@ PREAMBLE = r"""\documentclass{ieeeaccess}
 {Dang \headeretal: Optimal Placement for Weight Streaming in Offloaded LLM Inference}
 {Dang \headeretal: Optimal Placement for Weight Streaming in Offloaded LLM Inference}
 
-\corresp{Corresponding author: Quang-Vinh Dang (e-mail: vinh.dq4@buv.edu.vn).}
+\corresp{Corresponding author: Minh Ngoc Dinh (e-mail: minh.dinh@maeducation.com).}
 
 \begin{abstract}
 """ + open(os.path.join(HERE, "ieee", "abstract_ieee.tex")).read().strip() + r"""
