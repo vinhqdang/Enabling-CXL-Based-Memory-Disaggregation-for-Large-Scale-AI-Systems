@@ -141,6 +141,15 @@ def llm_macros(m, s):
                  nLlmDefIn=f"{s['inrun']['mean']:.1f}", nLlmDefInMax=f"{s['inrun']['max']:.1f}",
                  nLlmDefTop=f"{top['contig']:.2f}", nLlmDefTopModel=f"{top['contig_model']:.2f}")
         return
+    if s["name"] == "rtx5000ada_llm_llama3b_default_S2":
+        top = max(s["rows"], key=lambda r: r["contig"])
+        m.update(nAdaLlmN=s["total"], nAdaLlmCal=f"{s['all']['mean']:.1f}", nAdaLlmCalMax=f"{s['all']['max']:.1f}",
+                 nAdaLlmIn=f"{s['inrun']['mean']:.1f}", nAdaLlmInMax=f"{s['inrun']['max']:.1f}",
+                 nAdaLlmTop=f"{top['contig']:.2f}", nAdaLlmTopModel=f"{top['contig_model']:.2f}")
+        return
+    if s["name"] == "rtx5000ada_llm_llama3b_default":  # link changed speed during the runs
+        m.update(nAdaLlmFirst=f"{s['all']['mean']:.0f}")
+        return
     if s["name"] == "t4_llm_llama3b_lock450":  # session without copy tests
         m.update(nLlmDistN=s["total"], nLlmDist=f"{s['all']['mean']:.1f}")
         return
