@@ -194,7 +194,13 @@ def build_runs(L, rs, ks, reps, n_random):
     return runs
 
 
-def robust_run(bench, wl, run, session, f_alone, c_map):
+def link_probe(bench, unit, slot):
+    """Isolated copies of one unit outside the timed region (all samples, warm-up copies included)."""
+    _, samples = bench.time_h2d_alone(unit, slot)
+    return [sb.rnd(x) for x in samples]
+
+
+def robust_run(bench, wl, run, session, f_alone, c_map, slot=None):
     N = bench.N
     res = sb.layer_set(run["placement"], bench.L, run["r"])
     res = sorted(res)
@@ -203,15 +209,20 @@ def robust_run(bench, wl, run, session, f_alone, c_map):
     m = len(S)
     pl = run["placement"]
     sb.set_stage(f"{bench.name} {wl['name']} {pl} r={len(res)} k={run['k']} rep={run['rep']} m={m}")
+    probe = slot is not None and bool(S) and not bench.dry
+    link_pre = link_probe(bench, S[0], slot) if probe else None
     w = sb.Window()
     with w:
         out = bench.run_stream(res, run["k"], wl, wl["n_iters"], wl["warmup"], timeline=False)
+    link_post = link_probe(bench, S[0], slot) if probe else None
     lb = max(sum(c_map[u] for u in range(N)), sum(f_alone[u] for u in S))
     rec = dict(exp="robust", model=bench.name, kind="stream", workload=wl["name"], placement=pl,
                r=len(res), k=out["k"], k_req=run["k"], resident=res, streamed=S, m=m,
                n_iters=wl["n_iters"], warmup=wl["warmup"], rep=run["rep"], session=session)
     if run["seed"] is not None:
         rec["seed"] = run["seed"]
+    if probe:
+        rec.update(link_unit=S[0], link_pre_ms=link_pre, link_post_ms=link_post)
     rec.update(sb.stream_fields(out, lb))
     rec.update(w.stats())
     sb.emit(rec)
@@ -271,6 +282,14 @@ def run_model(args, dry, workloads, lock_default, lock_map, clocks, rs, ks):
             passes = bench.warm_resident(wl, Wv, warm_s)
         sb.emit(dict(kind="warmup", model=name, workload=spec, seconds=warm_s, passes=passes, **w.stats()))
 
+        # Copy times under load: some hosts (laptops) change the PCIe link speed with the power
+        # state, so f is measured again right after the warm-up, while the GPU is in its loaded state.
+        for u in range(N):
+            sb.set_stage(f"{name} {spec}: h2d loaded {bench.uname(u)}")
+            med, samples = bench.time_h2d_alone(u, slot)
+            sb.emit(dict(kind="h2d_loaded", model=name, workload=spec, unit=bench.uname(u), unit_index=u,
+                         bytes=bench.ubytes(u), f_ms=sb.rnd(med), durations_ms=[sb.rnd(x) for x in samples]))
+
         c_map = {}
         for u in range(N):
             sb.set_stage(f"{name} {spec}: compute {bench.uname(u)}")
@@ -291,7 +310,7 @@ def run_model(args, dry, workloads, lock_default, lock_map, clocks, rs, ks):
             if sb.over_budget():
                 sb.NOTES.append(f"budget reached inside workload {spec} of {name}")
                 break
-            robust_run(bench, wl, run, args.session_id, f_alone, c_map)
+            robust_run(bench, wl, run, args.session_id, f_alone, c_map, slot)
 
         all_end = all_resident_record(bench, wl, gpu_all, c_map, "allres_end")
         sb.say(f"{name} {spec}: all-resident drift end/start = {all_end / all_start:.4f}"

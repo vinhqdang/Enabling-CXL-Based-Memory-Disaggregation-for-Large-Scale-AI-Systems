@@ -67,13 +67,17 @@ def pick_lock():
 def choose_lengths(path):
     """Prompt lengths with f/c nearest to TARGETS, by interpolation of log(f/c) over log(T)."""
     R = records(path)
-    f = st.mean(r["f_ms"] for r in R if r["kind"] == "h2d")
-    c = collections.defaultdict(list)
+    f_idle = st.mean(r["f_ms"] for r in R if r["kind"] == "h2d")
+    c, fl = collections.defaultdict(list), collections.defaultdict(list)
     for r in R:
         if r["kind"] == "compute":
             c[int(r["workload"].split(":")[1])].append(r["c_ms"])
-    pts = sorted((math.log(t), math.log(f / st.mean(v))) for t, v in c.items())
-    print("f = %.2f ms;" % f, "f/c:", {t: round(f / st.mean(v), 2) for t, v in sorted(c.items())})
+        elif r["kind"] == "h2d_loaded":  # copy time in the loaded state, if recorded
+            fl[int(r["workload"].split(":")[1])].append(r["f_ms"])
+    f = {t: st.mean(fl[t]) if fl[t] else f_idle for t in c}
+    pts = sorted((math.log(t), math.log(f[t] / st.mean(v))) for t, v in c.items())
+    print("f idle = %.2f ms; f loaded:" % f_idle, {t: round(x, 2) for t, x in sorted(f.items())},
+          "f/c:", {t: round(f[t] / st.mean(v), 2) for t, v in sorted(c.items())})
     out = []
     for g in map(math.log, TARGETS):
         for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
@@ -89,6 +93,7 @@ if __name__ == "__main__":
     ap.add_argument("--steps", default="probe,robust,default,llm")
     ap.add_argument("--lock", default="auto", help="auto, none or a clock in MHz")
     ap.add_argument("--session-id", type=int, default=1)
+    ap.add_argument("--warm", type=float, default=30.0, help="seconds of load before each workload's calibration")
     ap.add_argument("--dry", action="store_true")
     a = ap.parse_args()
     os.makedirs(RAW, exist_ok=True)
@@ -104,10 +109,11 @@ if __name__ == "__main__":
     wl = ",".join(f"pre:{t}" for t in T)
     s = a.session_id
     if "robust" in steps:
-        run("robust_bench.py", f"{tag}_robust_S{s}.log", "--session-id", s, "--workloads", wl, "--lock", lock, *dry)
+        run("robust_bench.py", f"{tag}_robust_S{s}.log", "--session-id", s, "--workloads", wl, "--lock", lock,
+            "--warm", a.warm, *dry)
     if "default" in steps:
         run("robust_bench.py", f"{tag}_robustdef_S{s}.log", "--session-id", s, "--workloads", wl, "--lock", "none",
-            "--n-random", 3, "--reps", 2, *dry)
+            "--n-random", 3, "--reps", 2, "--warm", a.warm, *dry)
     if "llm" in steps:
         w = wl + ",dec:16:512"
         run("full_llm.py", f"{tag}_llm_llama3b_lock.log", "--workloads", w, "--lock-clocks", lock, "--reps", 2, *dry)

@@ -52,6 +52,10 @@ def load_session(path):
     rs = recs(path)
     dev = next((r for r in rs if r["kind"] == "device"), {})
     f = {r["unit_index"]: r["f_ms"] for r in rs if r["kind"] == "h2d"}
+    floaded = collections.defaultdict(dict)  # copy times measured after each workload's warm-up, if recorded
+    for r in rs:
+        if r["kind"] == "h2d_loaded":
+            floaded[r["workload"]][r["unit_index"]] = r["f_ms"]
     c, allres, end, runs = collections.defaultdict(dict), {}, {}, collections.defaultdict(list)
     for r in rs:
         if r["kind"] == "compute":
@@ -70,11 +74,17 @@ def load_session(path):
             low[r["workload"]] = min(low[r["workload"]], r["sm_clock_min"])
     ren = {w: f"{w}@{lock[w]}" if w in lock else w for w in c}
     held = {ren[w]: (w not in lock or low[w] >= lock[w]) for w in c}
-    c, allres, end, runs = ({ren[w]: v for w, v in d.items() if w in ren} for d in (c, allres, end, runs))
+    c, allres, end, runs, floaded = ({ren[w]: v for w, v in d.items() if w in ren} for d in (c, allres, end, runs, floaded))
     name = os.path.basename(path)[:-4]
     return {"name": name, "gpu": dev.get("name"), "model": next((r["model"] for r in rs if r["kind"] == "model"), None),
             "f": [f[u] for u in sorted(f)], "c": {w: [v[u] for u in sorted(v)] for w, v in c.items()},
-            "allres": allres, "allres_end": end, "runs": runs, "held": held}
+            "allres": allres, "allres_end": end, "runs": runs, "held": held,
+            "f_wl": {w: [v[u] for u in sorted(v)] for w, v in floaded.items()}}
+
+
+def f_of(s, wl):
+    """Per-unit copy times for a workload: loaded-state values when the log has them."""
+    return s.get("f_wl", {}).get(wl) or s["f"]
 
 
 def scaled_c(s, wl):
@@ -87,7 +97,7 @@ def scaled_c(s, wl):
 def predict(s, wl, resident, k, cache={}):
     key = (s["name"], wl, tuple(sorted(resident)), k)
     if key not in cache:
-        cache[key] = cycle_time(scaled_c(s, wl), s["f"], set(resident), k)
+        cache[key] = cycle_time(scaled_c(s, wl), f_of(s, wl), set(resident), k)
     return cache[key]
 
 
@@ -146,7 +156,7 @@ def study(sessions):
            "runs": len(within), "within": err_stats(within), "rows": rows,
            "cv_mean_pct": 100 * st.mean(cv) if cv else None, "cv_max_pct": 100 * max(cv) if cv else None,
            "drift_max_pct": 100 * max(map(abs, seq)) if seq else None,
-           "f_over_c": {w: st.mean([st.mean(s["f"]) / st.mean(scaled_c(s, w)) for s in sessions if w in s["c"]])
+           "f_over_c": {w: st.mean([st.mean(f_of(s, w)) / st.mean(scaled_c(s, w)) for s in sessions if w in s["c"]])
                         for w in dict.fromkeys(w for s in sessions for w in s["c"])}}
     if cross:
         out["cross"] = err_stats(cross)
