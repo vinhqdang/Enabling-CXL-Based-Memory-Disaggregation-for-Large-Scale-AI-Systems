@@ -1,0 +1,28 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\setlength{\parskip}{6pt}\setlength{\parindent}{0pt}
+\begin{document}
+\begin{flushright}December 2026\end{flushright}
+
+Dear Dr. Dong,
+
+Please find enclosed the revised manuscript \textbf{``Where Should Resident Layers Go? Optimal Placement for Weight Streaming in Offloaded Large Language Model Inference''}, a resubmission of \textbf{Access-2026-59576}. We thank you and both reviewers for the detailed comments. The response file answers each comment with the reviewer's concern, our response and our action. All changes are marked in yellow in the highlighted PDF.
+
+The main changes are:
+
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item \textbf{A complete language model.} Llama-3.2-3B-Instruct with its trained weights now runs with streamed layers and produces the same output tokens as the all-resident model. With a locked clock the contiguous block is up to 1.40$\times$ slower than even spreading on a Tesla T4.
+\item \textbf{A second GPU architecture.} We repeated the measurements on an NVIDIA RTX 5000 Ada laptop GPU at default clocks, with layer kernels (up to 1.47$\times$) and with the complete model (up to 1.40$\times$).
+\item \textbf{Repeated measurements.} Four further sessions on the T4 with more random placements and repetitions quantify the variability and separate calibrated from predictive accuracy.
+\item \textbf{Scope and clarity.} The clock settings, the conditions of the theorems and of Algorithm~1, the local search, and the key--value cache simplification are stated precisely. Measured results are separated from the theoretical predictions for CXL memory, for which no device was measured.
+\item \textbf{Related work and references.} The two closest works are discussed in detail, and the incomplete references are completed.
+\end{enumerate}
+
+The author list is unchanged. The manuscript is original, is not under consideration elsewhere, and all authors have approved the submission. The authors declare no competing interests. The use of generative artificial intelligence tools is disclosed in the Acknowledgment section, as required by IEEE.
+
+Sincerely,
+
+Minh Ngoc Dinh (corresponding author), on behalf of Quang-Vinh Dang and Dat Le\\
+Millennia Education, Ho Chi Minh City, Vietnam\\
+minh.dinh@maeducation.com \quad ORCID 0000-0003-4026-6068
+\end{document}
