@@ -519,6 +519,28 @@ def measure_f(M):
     return f_map
 
 
+def probe_link(st, n=4):
+    """Durations of n isolated copies of the first streamed layer into slot 0 (None if nothing streams).
+
+    Taken before and after each run, outside the timed region: the host-to-device path of a
+    shared cloud host can lose bandwidth to other tenants, and this shows when it did.
+    """
+    if not st.S:
+        return None
+    unit = st.units[st.S[0]]
+    out = []
+    sync()
+    for _ in range(n):
+        a, b = ev(True), ev(True)
+        with sctx(CPY):
+            a.record(CPY)
+            st.slot_buf[0][:unit.nbytes].copy_(unit.host, non_blocking=True)
+            b.record(CPY)
+        CPY.synchronize()
+        out.append(sb.rnd(a.elapsed_time(b)))
+    return out
+
+
 def warm_resident(M, wl, seconds):
     if seconds <= 0:
         return
@@ -662,9 +684,11 @@ def run_config(M, wl, job, rep, f_map, c_map, c_other):
     try:
         st = Streamer(units, res, k)
         run_phase(M["model"], wl, st, sb.WARM_ITERS, 0)
+        link_pre = probe_link(st)
         w = sb.Window()
         with w:
             out = run_phase(M["model"], wl, st, wl["n_iters"], wl["warmup"])
+        link_post = probe_link(st)
         lb = max(sum(c_map.values()) + c_other, sum(f_map[u] for u in S))
         period = out["period"]
         fields = dict(base, k=st.k, k_req=k, resident=res, streamed=S, slot_bytes=st.slot_bytes,
@@ -674,7 +698,8 @@ def run_config(M, wl, job, rep, f_map, c_map, c_other):
                       durations_ms=[sb.rnd(x) for x in out["durations"]],
                       host_enqueue_ms=sb.rnd(out["host_enqueue_ms"]),
                       n_iters=wl["n_iters"], warmup=wl["warmup"],
-                      lb_ms=sb.rnd(lb), period_over_lb=sb.rnd(period / lb))
+                      lb_ms=sb.rnd(lb), period_over_lb=sb.rnd(period / lb),
+                      link_unit=(S[0] if S else None), link_pre_ms=link_pre, link_post_ms=link_post)
         fields.update(w.stats())
         record("stream", **fields)
     except getattr(torch, "OutOfMemoryError", RuntimeError) as exc:
