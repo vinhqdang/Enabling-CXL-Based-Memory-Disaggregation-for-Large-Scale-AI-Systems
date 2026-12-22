@@ -44,6 +44,10 @@ def robust_macros(m, s):
              nRobRandThree=f"{100 * (max(r['rand'] for r in three) - 1):.1f}",
              nRobRandWorst=f"{100 * (max(r['rand_max'] for r in rows) - 1):.0f}",
              nRobRandBest=f"{100 * (1 - min(r['rand_min'] for r in rows)):.1f}")
+    per = dict(s["per_session"])
+    worst = per.pop(max(per, key=lambda n: per[n]["max"]))  # session with bandwidth dips
+    m.update(nRobDipMean=f"{worst['mean']:.2f}", nRobDipMax=f"{worst['max']:.2f}",
+             nRobRestMax=f"{max(v['max'] for v in per.values()):.2f}")
     if "cross" in s:
         m.update(nRobCross=f"{s['cross']['mean']:.2f}", nRobCrossMax=f"{s['cross']['max']:.2f}", nRobCrossN=s["cross"]["n"])
     top = max(rows, key=lambda r: r["contig"])

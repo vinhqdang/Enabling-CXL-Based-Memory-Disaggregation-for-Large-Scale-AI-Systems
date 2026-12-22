@@ -83,8 +83,13 @@ def load_session(path):
 
 
 def f_of(s, wl):
-    """Per-unit copy times for a workload: loaded-state values when the log has them."""
-    return s.get("f_wl", {}).get(wl) or s["f"]
+    """Per-unit copy times for a workload: loaded-state values when the log has them.
+
+    All units have the same size, so the median over the units is used; a short disturbance of the
+    shared path during the calibration then does not enter the prediction.
+    """
+    v = s.get("f_wl", {}).get(wl)
+    return [st.median(v)] * len(v) if v else s["f"]
 
 
 def scaled_c(s, wl):
@@ -120,11 +125,13 @@ def study(sessions):
     """Per-configuration statistics and model errors for a group of sessions with one setting."""
     cells = collections.defaultdict(lambda: collections.defaultdict(lambda: collections.defaultdict(list)))
     within, cross, seq = [], [], []
+    per = collections.defaultdict(list)
     for i, s in enumerate(sessions):
         for wl, runs in s["runs"].items():
             for r in runs:
                 cells[(wl, r["r"], r["k"])][r["placement"]][i].append(r["period_ms"])
                 within.append(r["period_ms"] / predict(s, wl, r["resident"], r["k"]) - 1)
+                per[s["name"]].append(within[-1])
                 for j, o in enumerate(sessions):
                     if j != i and wl in o["c"]:
                         cross.append(r["period_ms"] / predict(o, wl, r["resident"], r["k"]) - 1)
@@ -153,7 +160,7 @@ def study(sessions):
             s, wl, next(x["resident"] for x in s["runs"][wl] if x["placement"] == "balanced" and x["r"] == r), k) for s in s0])
         rows.append(row)
     out = {"sessions": [s["name"] for s in sessions], "gpu": sessions[0]["gpu"], "model": sessions[0]["model"],
-           "runs": len(within), "within": err_stats(within), "rows": rows,
+           "runs": len(within), "within": err_stats(within), "per_session": {n: err_stats(e) for n, e in per.items()}, "rows": rows,
            "cv_mean_pct": 100 * st.mean(cv) if cv else None, "cv_max_pct": 100 * max(cv) if cv else None,
            "drift_max_pct": 100 * max(map(abs, seq)) if seq else None,
            "f_over_c": {w: st.mean([st.mean(f_of(s, w)) / st.mean(scaled_c(s, w)) for s in sessions if w in s["c"]])
