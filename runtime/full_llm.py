@@ -820,7 +820,7 @@ def run_model(args, specs, rs, placements, ks, reps):
            ff=G["ff"], vocab=cfg.vocab_size, layer_bytes=units[0].nbytes,
            layer_total_bytes=G["layer_total"], attn_implementation=cfg._attn_implementation,
            logits_kw=LOGITS_KW, pinned=not DRY)
-    M = dict(inrun=args.inrun, name=name, model=model, tok=tok, units=units, G=G, rs=rs, placements=placements,
+    M = dict(inrun=args.inrun or args.lock_clocks == "none", name=name, model=model, tok=tok, units=units, G=G, rs=rs, placements=placements,
              ks=ks, fallback=args.fallback_timing, check_ok=None)
     stream_ids = token_stream(tok, required_tokens(specs))
     wls = [make_wl(s, stream_ids) for s in specs]

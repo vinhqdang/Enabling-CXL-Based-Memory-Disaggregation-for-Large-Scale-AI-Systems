@@ -139,6 +139,11 @@ def write(res):
         for tag, wl in (("A", "pre:256"), ("B", "pre:512"), ("C", "pre:1024")):
             m["nDefCal" + tag] = mhz(d["clocks"][wl]["calibration_mhz"])
             m["nDefStr" + tag] = mhz(d["clocks"][wl]["stream_mhz"])
+    r = load("inrun.json")
+    if r:
+        u = r["t4_unlocked_G"]
+        m.update(nInrunMape=f"{u['inrun_c']['mean']:.2f}", nInrunMax=f"{u['inrun_c']['max']:.2f}",
+                 nInrunCon=f"{u['inrun_c_contiguous_first']['mean']:.2f}")
     if res:
         robust_macros(m, res["t4_robust"])
     for s in load("llm.json") or []:
