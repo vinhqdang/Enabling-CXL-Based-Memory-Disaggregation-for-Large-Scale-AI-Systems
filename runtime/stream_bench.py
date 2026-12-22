@@ -69,6 +69,7 @@ KNOWN_PLACEMENTS = {"contiguous_first", "contiguous_last", "balanced", "random0"
 PRE_ITERS, PRE_WARM = 12, 4
 DEC_ITERS, DEC_WARM = 40, 10
 WARM_ITERS = 2            # untimed pass before every timed run
+SETTLE_S = 0.0             # further untimed streaming before each timed run, for hosts whose link speed follows the power state
 RESET_EVERY = 16          # reset the activation to its saved input every 16 repeats
 WARM_SECONDS = 10.0       # resident-compute warm-up before each workload
 LOCK_CAP_MHZ = 570        # auto clock lock: highest supported graphics clock <= this
@@ -799,6 +800,13 @@ class Bench:
         self.sync()
 
         self._pass(wl, S, k, res_set, Wres, slots, sviews, WARM_ITERS)   # untimed warm run
+        settled = None
+        if SETTLE_S > 0:
+            t0 = time.perf_counter()
+            while time.perf_counter() - t0 < SETTLE_S:
+                self._pass(wl, S, k, res_set, Wres, slots, sviews, 2 * WARM_ITERS)
+            if m and not self.dry:
+                settled = [rnd(x) for x in self.time_h2d_alone(S[0], slots[0])[1]]
         ends, enq, _ = self._pass(wl, S, k, res_set, Wres, slots, sviews, n_iters)
 
         tl_out = None
@@ -830,6 +838,7 @@ class Bench:
             streamed=S,
             slot_bytes=max_b,
             timeline=tl_out,
+            link_settled=settled,
         )
         del slots, sviews, Wres, ends
         if owned:

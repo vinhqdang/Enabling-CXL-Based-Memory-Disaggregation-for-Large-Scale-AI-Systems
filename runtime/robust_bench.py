@@ -222,7 +222,8 @@ def robust_run(bench, wl, run, session, f_alone, c_map, slot=None, timeline=Fals
     if run["seed"] is not None:
         rec["seed"] = run["seed"]
     if probe:
-        rec.update(link_unit=S[0], link_pre_ms=link_pre, link_post_ms=link_post)
+        rec.update(link_unit=S[0], link_pre_ms=out["link_settled"] or link_pre, link_post_ms=link_post,
+                   settle_s=sb.SETTLE_S)
     rec.update(sb.stream_fields(out, lb))
     rec.update(w.stats())
     sb.emit(rec)
@@ -341,10 +342,13 @@ def main():
                     help="resident-compute warm-up seconds before each workload")
     ap.add_argument("--budget", type=float, default=0.0,
                     help="seconds after which no new measurement starts (0 = unlimited)")
+    ap.add_argument("--settle", type=float, default=0.0,
+                    help="seconds of untimed streaming directly before each timed run")
     ap.add_argument("--timeline", action="store_true",
                     help="after each timed run, record per-unit start and end times of one further iteration")
     ap.add_argument("--dry", action="store_true", help="CPU control-flow check with tiny shapes")
     args = ap.parse_args()
+    sb.SETTLE_S = args.settle
 
     if args.reps < 1 or args.n_random < 0:
         sys.exit("--reps must be >= 1 and --n-random >= 0")

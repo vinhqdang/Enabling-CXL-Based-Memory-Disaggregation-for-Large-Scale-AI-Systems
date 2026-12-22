@@ -95,6 +95,7 @@ if __name__ == "__main__":
     ap.add_argument("--lock", default="auto", help="auto, none or a clock in MHz")
     ap.add_argument("--session-id", type=int, default=1)
     ap.add_argument("--warm", type=float, default=30.0, help="seconds of load before each workload's calibration")
+    ap.add_argument("--settle", type=float, default=4.0, help="seconds of untimed streaming before each timed run")
     ap.add_argument("--dry", action="store_true")
     a = ap.parse_args()
     os.makedirs(RAW, exist_ok=True)
@@ -114,11 +115,12 @@ if __name__ == "__main__":
         steps = [x for x in steps if x != "default"]
     if "robust" in steps:
         run("robust_bench.py", f"{tag}_robust{'def' if lock == 'none' else ''}_S{s}.log", "--session-id", s, "--workloads", wl, "--lock", lock,
-            "--warm", a.warm, "--timeline", *dry)
+            "--warm", a.warm, "--timeline", "--settle", a.settle, *dry)
     if "default" in steps:
         run("robust_bench.py", f"{tag}_robustdef_S{s}.log", "--session-id", s, "--workloads", wl, "--lock", "none",
-            "--n-random", 3, "--reps", 2, "--warm", a.warm, "--timeline", *dry)
+            "--n-random", 3, "--reps", 2, "--warm", a.warm, "--timeline", "--settle", a.settle, *dry)
     if "llm" in steps:
         w = wl + ",dec:16:512"
-        run("full_llm.py", f"{tag}_llm_llama3b_{'default' if lock == 'none' else 'lock'}.log", "--workloads", w, "--lock-clocks", lock, "--reps", 2, "--inrun", *dry)
+        run("full_llm.py", f"{tag}_llm_llama3b_{'default' if lock == 'none' else 'lock'}{'' if s == 1 else f'_S{s}'}.log", "--workloads", w, "--lock-clocks", lock, "--reps", 2, "--inrun",
+            "--settle", a.settle, *dry)
     print("\nDone. Logs:", RAW, f"({tag}_*.log)")

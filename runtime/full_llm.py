@@ -684,6 +684,9 @@ def run_config(M, wl, job, rep, f_map, c_map, c_other):
     try:
         st = Streamer(units, res, k, timing=M["inrun"])
         run_phase(M["model"], wl, st, sb.WARM_ITERS, 0)
+        t0 = time.perf_counter()
+        while time.perf_counter() - t0 < sb.SETTLE_S:
+            run_phase(M["model"], wl, st, sb.WARM_ITERS, 0)
         link_pre = probe_link(st)
         w = sb.Window()
         with w:
@@ -704,7 +707,7 @@ def run_config(M, wl, job, rep, f_map, c_map, c_other):
                       n_iters=wl["n_iters"], warmup=wl["warmup"],
                       lb_ms=sb.rnd(lb), period_over_lb=sb.rnd(period / lb),
                       link_unit=(S[0] if S else None), link_pre_ms=link_pre, link_post_ms=link_post,
-                      layer_run_ms=layer_run)
+                      layer_run_ms=layer_run, settle_s=sb.SETTLE_S)
         fields.update(w.stats())
         record("stream", **fields)
     except getattr(torch, "OutOfMemoryError", RuntimeError) as exc:
@@ -873,11 +876,14 @@ def main():
     ap.add_argument("--budget", type=float, default=0.0,
                     help="seconds after which no new measurement starts (0 = unlimited)")
     ap.add_argument("--dry", action="store_true", help="CPU control-flow check with a tiny random model")
+    ap.add_argument("--settle", type=float, default=0.0,
+                    help="seconds of untimed streaming directly before each timed run")
     ap.add_argument("--inrun", action="store_true",
                     help="also record per-layer compute times during streaming (for runs without a clock lock)")
     ap.add_argument("--fallback-timing", action="store_true",
                     help="measure layer compute by replay even when all layers fit (tests that path)")
     args = ap.parse_args()
+    sb.SETTLE_S = args.settle
 
     DRY = args.dry
     sb.BUDGET = args.budget

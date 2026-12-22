@@ -15,6 +15,9 @@ from robust import RAW, ROOT, err_stats, f_of, load_session, predict, recs
 from placement import cycle_time
 
 
+TOL = 0.05  # isolated and recorded copies must be this close to the loaded copy time
+
+
 def study(path):
     s = load_session(path)
     out = []
@@ -31,7 +34,11 @@ def study(path):
         f = list(f_of(s, wl))
         for u in {u for u, _, _ in r["timeline_copy"]}:
             f[u] = st.mean(b - a for v, a, b in r["timeline_copy"] if v == u)
-        out.append(dict(workload=wl, placement=r["placement"], r=r["r"], k=r["k"], ms=r["period_ms"],
+        probe = (r.get("link_pre_ms") or []) + (r.get("link_post_ms") or [])
+        seen = probe + [b - a for _, a, b in r["timeline_copy"]]
+        f0 = st.mean(f_of(s, wl))
+        stable = all(abs(x / f0 - 1) <= TOL for x in seen) if probe else None  # does not use the iteration time
+        out.append(dict(workload=wl, stable=stable, placement=r["placement"], r=r["r"], k=r["k"], ms=r["period_ms"],
                         inrun=cycle_time(c, f, set(r["resident"]), r["k"]),
                         inrun_c=cycle_time(c, f_of(s, wl), set(r["resident"]), r["k"]),
                         calibrated=predict(s, wl, r["resident"], r["k"])))
@@ -46,6 +53,12 @@ if __name__ == "__main__":
             continue
         name = s["name"]
         res[name] = {"gpu": s["gpu"], "n": len(rows)}
+        if rows[0]["stable"] is not None:
+            for flag, label in ((True, "stable"), (False, "unstable")):
+                v = [x for x in rows if x["stable"] is flag]
+                for key in ("calibrated", "inrun_c"):
+                    res[name][f"{label}_{key}"] = err_stats([x["ms"] / x[key] - 1 for x in v]) if v else None
+                print(name, label, len(v), {k: round(q, 2) for k, q in (res[name][label + "_inrun_c"] or {}).items()})
         for key in ("calibrated", "inrun_c", "inrun"):
             res[name][key] = err_stats([x["ms"] / x[key] - 1 for x in rows])
             for q in ("contiguous_first", "balanced"):
