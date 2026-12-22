@@ -62,10 +62,19 @@ def load_session(path):
                 (end if r["exp"].endswith("end") else allres)[wl] = r["period_ms"]
             else:
                 runs[wl].append(r)
+    # workload key = name@lock; a lock is "held" if the clock never fell below it during calibration
+    lock = {r["workload"]: r["target_mhz"] for r in rs if r["kind"] == "clock" and r.get("workload") and r.get("locked")}
+    low = collections.defaultdict(lambda: 1e9)
+    for r in rs:
+        if r["kind"] == "compute" and r.get("sm_clock_min"):
+            low[r["workload"]] = min(low[r["workload"]], r["sm_clock_min"])
+    ren = {w: f"{w}@{lock[w]}" if w in lock else w for w in c}
+    held = {ren[w]: (w not in lock or low[w] >= lock[w]) for w in c}
+    c, allres, end, runs = ({ren[w]: v for w, v in d.items() if w in ren} for d in (c, allres, end, runs))
     name = os.path.basename(path)[:-4]
     return {"name": name, "gpu": dev.get("name"), "model": next((r["model"] for r in rs if r["kind"] == "model"), None),
             "f": [f[u] for u in sorted(f)], "c": {w: [v[u] for u in sorted(v)] for w, v in c.items()},
-            "allres": allres, "allres_end": end, "runs": runs}
+            "allres": allres, "allres_end": end, "runs": runs, "held": held}
 
 
 def scaled_c(s, wl):
@@ -88,6 +97,15 @@ def err_stats(e):
             "max": a[-1], "bias": 100 * st.mean(e)}
 
 
+def restrict(s, want):
+    """The part of a session whose clock lock was held (want=True) or lost (want=False)."""
+    keep = [w for w, h in s["held"].items() if h == want]
+    out = dict(s)
+    for k in ("c", "allres", "allres_end", "runs"):
+        out[k] = {w: v for w, v in s[k].items() if w in keep}
+    return out
+
+
 def study(sessions):
     """Per-configuration statistics and model errors for a group of sessions with one setting."""
     cells = collections.defaultdict(lambda: collections.defaultdict(lambda: collections.defaultdict(list)))
@@ -103,7 +121,7 @@ def study(sessions):
             if wl in s["allres_end"]:
                 seq.append(s["allres_end"][wl] / s["allres"][wl] - 1)
     rows, cv = [], []
-    for (wl, r, k), pl in sorted(cells.items(), key=lambda x: (x[0][0].split(":")[0] != "pre", int(x[0][0].split(":")[1]), x[0][1], x[0][2])):
+    for (wl, r, k), pl in sorted(cells.items(), key=lambda x: (x[0][0].split(":")[0] != "pre", int(re.split("[:@]", x[0][0])[1]), x[0][1], x[0][2])):
         n = len(sessions)
         bal = [st.mean(pl["balanced"][i]) for i in range(n) if pl["balanced"][i]]
         ok = [i for i in range(n) if pl["balanced"][i]]
@@ -129,7 +147,7 @@ def study(sessions):
            "cv_mean_pct": 100 * st.mean(cv) if cv else None, "cv_max_pct": 100 * max(cv) if cv else None,
            "drift_max_pct": 100 * max(map(abs, seq)) if seq else None,
            "f_over_c": {w: st.mean([st.mean(s["f"]) / st.mean(scaled_c(s, w)) for s in sessions if w in s["c"]])
-                        for w in sessions[0]["c"]}}
+                        for w in dict.fromkeys(w for s in sessions for w in s["c"])}}
     if cross:
         out["cross"] = err_stats(cross)
     return out
@@ -139,12 +157,19 @@ if __name__ == "__main__":
     groups = collections.defaultdict(list)
     for p in sorted(glob.glob(os.path.join(RAW, "*_robust_*.log"))):
         groups[re.sub(r"_?S\d+$", "", os.path.basename(p)[:-4])].append(load_session(p))
-    res = {g: study(v) for g, v in groups.items()}
+    res = {}
+    for g, v in groups.items():
+        res[g] = study([restrict(s, True) for s in v])
+        res[g]["all_runs"] = study(v)["within"]
+        bad = [restrict(s, False) for s in v if not all(s["held"].values())]
+        res[g]["lost_lock"] = [{"session": s["name"], "workload": w, **{k: x for k, x in study([dict(s, runs={w: r})])["within"].items()}}
+                               for s in bad for w, r in s["runs"].items()]
     json.dump(res, open(os.path.join(ROOT, "results", "summary", "robust.json"), "w"), indent=1)
     for g, s in res.items():
         print(f"== {g}: {s['gpu']} sessions={len(s['sessions'])} runs={s['runs']}")
         print("  within", {k: round(v, 2) for k, v in s["within"].items()}, "cross",
               {k: round(v, 2) for k, v in s.get("cross", {}).items()})
+        print("  all", s["all_runs"], "lost", s["lost_lock"])
         print("  cv mean/max", s["cv_mean_pct"], s["cv_max_pct"], "drift", s["drift_max_pct"], "f/c", s["f_over_c"])
         for r in s["rows"]:
             print("  ", r["workload"], r["r"], r["k"], f"bal {r['balanced_ms']:.1f} contig {r['contig']:.3f}±{r['contig_ci'] or 0:.3f} "
