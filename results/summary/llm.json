@@ -20,6 +20,8 @@
     32
    ]
   ],
+  "dip_n": 0,
+  "dip_mhz": null,
   "total": 289,
   "probed": false,
   "used": 289,
@@ -470,6 +472,8 @@
     32
    ]
   ],
+  "dip_n": 101,
+  "dip_mhz": 447.2881188118812,
   "total": 324,
   "probed": true,
   "used": 324,
