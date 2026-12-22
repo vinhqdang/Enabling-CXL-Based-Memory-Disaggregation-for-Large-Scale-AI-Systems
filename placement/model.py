@@ -1,4 +1,5 @@
 """Max-plus steady-state period of weight streaming with a resident set (paper/DESIGN.md)."""
+from fractions import Fraction
 
 
 def _default_iters(L):
@@ -200,3 +201,127 @@ def schedule_contention(c, c_conc, f, resident, k, iters=None):
         if g // m == it
     ]
     return {"compute": compute, "copy": copy}
+
+
+def _exact_inputs(xs):
+    """True when every value is an int or Fraction (exact arithmetic is then used)."""
+    return all(isinstance(x, (int, Fraction)) and not isinstance(x, bool) for x in xs)
+
+
+def _event_graph(c, f, res, k):
+    """Max-plus event graph of one period, as arcs (u, v, weight, shift).
+
+    Nodes: Y_p = compute end of the unit at position p (node p, 0 <= p < L), and
+    X_j = transfer end of the j-th streamed unit (node L + j, 0 <= j < m). Arcs read
+    t_v >= t_u + weight with `shift` iterations of delay (a token on the arc):
+      Y_{p-1} -> Y_p (c_p); Y_{L-1} -> Y_0 (c_0, shift 1)        compute order
+      X_j -> Y_{S_j} (c_{S_j})                                   compute waits for its copy
+      X_{j-1} -> X_j (f_{S_j}); X_{m-1} -> X_0 (f_{S_0}, shift 1) copy engine order
+      Y_{S_{j-k}} -> X_j (f_{S_j}), shift 1 if j - k < 0           ring of k slots
+    """
+    L = len(c)
+    S = [p for p in range(L) if p not in res]
+    m = len(S)
+    arcs = []
+    for p in range(L):
+        if p >= 1:
+            arcs.append((p - 1, p, c[p], 0))
+        else:
+            arcs.append((L - 1, 0, c[0], 1))
+    for j in range(m):
+        p = S[j]
+        arcs.append((L + j, p, c[p], 0))
+        if j >= 1:
+            arcs.append((L + j - 1, L + j, f[p], 0))
+        else:
+            arcs.append((L + m - 1, L, f[p], 1))
+        src = j - k
+        if src >= 0:
+            arcs.append((S[src], L + j, f[p], 0))
+        else:
+            arcs.append((S[src + m], L + j, f[p], 1))
+    return L + m, arcs
+
+
+def _positive_cycle(n, arcs, lam, zero, eps):
+    """Circuit (list of arc indices) with positive total weight - lam * shift, or None.
+
+    Bellman-Ford longest paths from a virtual source; a change in each of n rounds signals a
+    positive circuit, which is then read off the predecessor graph.
+    """
+    dist = [zero] * n
+    pred = [None] * n
+    last = None
+    for _ in range(n):
+        last = None
+        for ai, (u, v, w, d) in enumerate(arcs):
+            cand = dist[u] + w - lam * d
+            if cand > dist[v] + eps:
+                dist[v] = cand
+                pred[v] = ai
+                last = v
+        if last is None:
+            return None
+    x = last
+    for _ in range(n):
+        x = arcs[pred[x]][0]
+    cyc = []
+    y = x
+    while True:
+        ai = pred[y]
+        cyc.append(ai)
+        y = arcs[ai][0]
+        if y == x:
+            break
+    return cyc
+
+
+def cycle_time_exact(c, f, resident, k):
+    """Exact steady-state period of the max-plus recurrences, as a maximum cycle ratio.
+
+    Same arguments and validation as cycle_time. The period is the maximum over circuits of the
+    event graph (see _event_graph) of total weight / total shift. Method: start from the lower
+    bound max(sum c, sum f of streamed units) and repeatedly look for a circuit whose ratio
+    exceeds the current value (positive circuit under weights w - lam * shift); each one found
+    raises lam to its exact ratio; stop when none exists.
+
+    With int or Fraction inputs the arithmetic is exact and the result is a Fraction (or int when
+    all resident). Otherwise floats are used with a relative tolerance of 1e-12.
+    """
+    L = len(c)
+    res = set(resident)
+    if len(res) >= L:
+        return sum(c) if _exact_inputs(c) else float(sum(c))
+    assert k >= 1
+    exact = _exact_inputs(list(c) + list(f))
+    if exact:
+        cc = [Fraction(x) for x in c]
+        ff = [Fraction(x) for x in f]
+        zero = Fraction(0)
+        eps = Fraction(0)
+    else:
+        cc = [float(x) for x in c]
+        ff = [float(x) for x in f]
+        zero = 0.0
+    m = L - len(res)
+    k = min(k, m)
+    n, arcs = _event_graph(cc, ff, res, k)
+    if not exact:
+        scale = max(sum(cc), sum(ff[i] for i in range(L) if i not in res), 1e-300)
+        eps = 1e-12 * scale
+    lam = max(sum(cc), sum(ff[i] for i in range(L) if i not in res))
+    if not exact:
+        lam = float(lam)
+    for _ in range(10000):
+        cyc = _positive_cycle(n, arcs, lam, zero, eps)
+        if cyc is None:
+            return lam
+        W = sum(arcs[a][2] for a in cyc)
+        D = sum(arcs[a][3] for a in cyc)
+        ratio = W / D
+        if not exact and ratio <= lam + eps:
+            return lam
+        if exact and ratio <= lam:
+            return lam
+        lam = ratio
+    raise RuntimeError("cycle ratio iteration did not converge")

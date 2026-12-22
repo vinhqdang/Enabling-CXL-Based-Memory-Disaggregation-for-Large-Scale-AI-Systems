@@ -1,0 +1,16 @@
+{
+ "n_search": 300,
+ "n_eval": 3000,
+ "eval_max_dev": 3.576028362317629e-13,
+ "eval_mean_dev": 2.6101454331239893e-14,
+ "two_starts": {
+  "optimal": 282,
+  "mean_gap_pct": 0.40106226981774745,
+  "max_gap_pct": 17.005856540967244
+ },
+ "ten_starts": {
+  "optimal": 298,
+  "mean_gap_pct": 0.06506309916976605,
+  "max_gap_pct": 17.005856540967244
+ }
+}
