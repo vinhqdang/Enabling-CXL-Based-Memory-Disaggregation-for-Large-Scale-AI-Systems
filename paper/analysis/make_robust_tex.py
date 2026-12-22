@@ -31,7 +31,12 @@ def wname(w):
 
 
 def robust_macros(m, s):
-    rows = s["rows"]
+    order = {}  # keep the clocks of one workload together, higher clock first
+    for w in dict.fromkeys(r["workload"] for r in s["rows"]):
+        base, _, lock = w.partition("@")
+        order.setdefault(base, []).append((-float(lock or 0), w))
+    order = {w: (i, j) for i, v in enumerate(order.values()) for j, (_, w) in enumerate(sorted(v))}
+    rows = sorted(s["rows"], key=lambda r: (order[r["workload"]], r["r"], r["k"]))
     three = [r for r in rows if r["k"] == 3]
     m.update(nRobSess=WORDS[len(s["sessions"])], nRobN=s["runs"], nRobCvMean=f"{s['cv_mean_pct']:.2f}", nRobCvMax=f"{s['cv_max_pct']:.2f}",
              nRobDrift=f"{s['drift_max_pct']:.2f}", nRobWithin=f"{s['within']['mean']:.2f}", nRobWithinMax=f"{s['within']['max']:.2f}",
@@ -42,7 +47,7 @@ def robust_macros(m, s):
     if "cross" in s:
         m.update(nRobCross=f"{s['cross']['mean']:.2f}", nRobCrossMax=f"{s['cross']['max']:.2f}", nRobCrossN=s["cross"]["n"])
     top = max(rows, key=lambda r: r["contig"])
-    m.update(nRobTop=f"{top['contig']:.2f}", nRobTopCi=f"{top['contig_ci'] or 0:.2f}")
+    m.update(nRobTop=f"{top['contig']:.2f}", nRobTopCi=f"{top['contig_ci'] or 0:.3f}")
     lost = s["lost_lock"]
     if lost:
         x = lost[0]
