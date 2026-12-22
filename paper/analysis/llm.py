@@ -26,6 +26,11 @@ def load(path):
         if r["kind"] == "h2d":
             f[r["unit_index"]].append(r)
     best = [min(min(x["durations_ms"][1:]) for x in f[u]) for u in range(L)]  # unloaded copy time
+    streams = [r for r in R if r["kind"] == "stream" and r["m"]]
+    settled = bool(streams) and all((r.get("settle_s") or 0) > 0 for r in streams)
+    if settled:  # the link speed follows the power state: use the copy time in the loaded state
+        fl = st.median(x for r in streams for x in r["link_pre_ms"][1:])
+        best = [fl] * L
     allres = {}
     # compute records carry no repetition index: assign it from the preceding workload record
     c, key = {}, None
@@ -46,12 +51,17 @@ def load(path):
         k = allres[key] / sum(cc) if key in allres else 1.0
         cc = [x * k for x in cc]
         p = cycle_time(cc, best + [0.0], set(r["resident"]) | {L}, r["k"])  # last unit: head etc., always resident
+        inrun = None
+        if r.get("layer_run_ms"):  # compute times scaled by those of the resident layers during this very run
+            q = st.median(r["layer_run_ms"][u] / c[key][u] for u in r["resident"] if u)
+            raw = [c[key][u] * q for u in range(L)] + [c[key][None] * q]
+            inrun = r["period_ms"] / cycle_time(raw, best + [0.0], set(r["resident"]) | {L}, r["k"]) - 1
         ok = None
         if r.get("link_pre_ms"):
             probe = r["link_pre_ms"][1:] + r["link_post_ms"][1:]
             ok = max(probe) <= (1 + TOL) * best[r["link_unit"]]
         runs.append(dict(workload=r["workload"], rep=r["rep"], placement=r["placement"], r=r["r"], k=r["k"],
-                         ms=r["period_ms"], pred=p, err=r["period_ms"] / p - 1, ok=ok,
+                         ms=r["period_ms"], pred=p, err=r["period_ms"] / p - 1, ok=ok, inrun=inrun,
                          fc=st.mean(best) / st.mean(cc[:L]), clock=r.get("sm_clock_mean"), low=r.get("sm_clock_min")))
     checks = [r for r in R if r["kind"] == "check"]
     return dict(name=os.path.basename(path)[:-4], gpu=dev["name"], model=mod["model"], L=L, f_ms=st.mean(best),
@@ -87,6 +97,8 @@ def summarise(s):
     out = {k: s[k] for k in ("name", "gpu", "model", "L", "f_ms", "gbps", "checks")}
     lock = max((r["clock"] or 0) for r in R)
     dip = [r["clock"] for r in R if r["low"] and r["low"] < lock - 1]
+    ir = [r["inrun"] for r in R if r["inrun"] is not None]
+    out["inrun"] = err_stats(ir) if ir else None
     out.update(dip_n=len(dip), dip_mhz=st.mean(dip) if dip else None, total=len(R), probed=probed, used=len(use), all=err_stats([r["err"] for r in R]),
                stable=err_stats([r["err"] for r in use]) if use else None,
                unstable=err_stats([r["err"] for r in R if not r["ok"]]) if probed and any(not r["ok"] for r in R) else None,

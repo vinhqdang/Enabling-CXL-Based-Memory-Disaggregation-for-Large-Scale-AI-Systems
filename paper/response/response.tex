@@ -27,7 +27,7 @@ We thank you for the careful reading of our manuscript and for the constructive 
 
 The main changes are:
 \begin{itemize}\setlength{\itemsep}{1pt}
-\item measurements with a complete Llama-3.2-3B model with trained weights (Section~\ref{sec:res-llm}), and measurements on a second GPU architecture \PENDING{section and result, RTX 5000 Ada};
+\item measurements with a complete Llama-3.2-3B model with trained weights (Section~\ref{sec:res-llm}), and measurements on a second GPU architecture, an NVIDIA RTX 5000 Ada laptop GPU (Section~\ref{sec:res-ada});
 \item \nRobSess{} repeated sessions on separate machines with ten random placements per configuration, variability measures and a test of predictions across sessions (Section~\ref{sec:res-robust});
 \item an explanation and a direct test of the larger error at default clocks (Section~\ref{sec:res-power});
 \item a corrected Algorithm~\ref{alg:place} and a full description of the evaluator and the local search (Section~\ref{sec:nonuniform});
@@ -50,11 +50,11 @@ Experimental generalizability: The experiments are conducted exclusively on a Te
 \end{concern}
 \response We agree, and we added both.
 
-\emph{Complete LLM.} We ran Llama-3.2-3B-Instruct with its trained weights through the unmodified Hugging Face Transformers implementation, including rotary embeddings, a separate growing key--value cache per layer, the embedding and the output head. The tokens generated with streamed layers are identical to those of the fully resident model. Over \nLlmN{} runs on the T4 at a locked clock, the mean error of the calibrated model is \nLlmMape\% (largest \nLlmMax\%), and a contiguous block is up to \nLlmTop$\times$ slower than the balanced placement, where the model predicts \nLlmTopModel$\times$. \PENDING{default-clock run of the complete model on the T4}
+\emph{Complete LLM.} We ran Llama-3.2-3B-Instruct with its trained weights through the unmodified Hugging Face Transformers implementation, including rotary embeddings, a separate growing key--value cache per layer, the embedding and the output head. The tokens generated with streamed layers are identical to those of the fully resident model. Over \nLlmN{} runs on the T4 at a locked clock, the mean error of the calibrated model is \nLlmMape\% (largest \nLlmMax\%), and a contiguous block is up to \nLlmTop$\times$ slower than the balanced placement, where the model predicts \nLlmTopModel$\times$. We repeated the experiment at default clocks: over \nLlmDefN{} runs the contiguous block was up to \nLlmDefTop$\times$ slower, and the mean error was \nLlmDef\% (largest \nLlmDefMax\%), for the reason given in our response to Comment~R1.3.
 
-\emph{Second architecture.} \PENDING{RTX 5000 Ada laptop GPU, Ada Lovelace: results of the second session. State that the clock could not be locked on this machine and that the link speed changes with the power state.}
+\emph{Second architecture.} We repeated the placement study with the layer kernels on an RTX 5000 Ada laptop GPU (Ada Lovelace), with ten random placements per configuration. We could not lock the clock on this machine, so the runs use default clocks, and the compute times are recorded during streaming. The pattern is the same: the contiguous block is up to \nAdaTop$\times$ slower than the balanced placement, where the model gives \nAdaTopModel$\times$, and the mean error over \nAdaN{} runs is \nAdaMape\% (largest \nAdaMax\%). We also report a first session on this machine that failed, because its link changed speed with the power state during the runs. \PENDING{complete model on the RTX 5000 Ada}
 
-\action New Section~\ref{sec:res-llm} and Table~\ref{tab:llm}; \PENDING{new section for the second GPU}; the limitations in Section~\ref{sec:discussion} state which results rest on which GPU and model.
+\action New Section~\ref{sec:res-llm} with Table~\ref{tab:llm} and new Section~\ref{sec:res-ada} with Table~\ref{tab:ada}; the limitations in Section~\ref{sec:discussion} state which results rest on which GPU and model.
 
 \begin{concern}
 GPU clock frequency inconsistency: In Section V-A, the authors state that reducing the GPU clock frequency makes computation slower and consequently increases the ratio f/c. However, if the transfer time f remains unchanged, an increase in computation time c should decrease this ratio. Please correct this inconsistency throughout the manuscript.
@@ -138,7 +138,7 @@ Clarify that optimal placement is mathematically established for uniform layers 
 \begin{concern}
 Emphasize that the reported 1.50$\times$ speedup was achieved under locked GPU clock conditions.
 \end{concern}
-\response We agree. The \nMeasPenaltyMax$\times$ was measured with the clock locked at \nClockHighMHz~MHz. At default clocks the largest speedup we observed on the T4 is \nUnlockedPenaltyMax$\times$.
+\response We agree. The \nMeasPenaltyMax$\times$ was measured with the clock locked at \nClockHighMHz~MHz. At default clocks the largest speedup of the same layer kernels on the T4 is \nUnlockedPenaltyMax$\times$. On the second GPU, which runs at default clocks, it is \nAdaTop$\times$.
 
 \action The clock condition now accompanies the number in the abstract, the contributions, Sections~\ref{sec:res-placement} and~\ref{sec:res-power}, Table~\ref{tab:evidence} and the conclusion, and the default-clock value is given next to it in the abstract, the contributions and the conclusion.
 
@@ -175,7 +175,7 @@ Correct minor grammatical and formatting issues.
 \end{concern}
 \response We agree; please see our response to Comment R1.1.
 
-\action \PENDING{second GPU architecture}.
+\action New Section~\ref{sec:res-ada} with measurements on an RTX 5000 Ada laptop GPU. The limitations in Section~\ref{sec:discussion} state that this architecture was measured on one machine only.
 
 \bigskip
 We hope that the revised manuscript meets the expectations of the reviewers and the Associate Editor.

@@ -71,7 +71,10 @@ With the Llama-3.2 output head as an extra unit (788~MB, four times a layer, but
 \subsection{Clock changes and default clocks}
 \label{sec:res-power}
 
-\input{unlocked.tex} Figure~\ref{fig:unlocked} shows the measured ratios.
+\input{unlocked.tex}
+
+Figure~\ref{fig:unlocked} shows the measured ratios.
+
 
 \begin{figure}[t]
 \centering
@@ -81,3 +84,5 @@ With the Llama-3.2 output head as an extra unit (788~MB, four times a layer, but
 \end{figure}
 
 In two earlier runs locked at \nClockHighMHz~MHz, the heavier workloads reached the power limit and the clock fell below the lock during the streaming runs. With compute times measured before the clock fell, the model errs by up to \nCapMaxErrInt\% (mean \nCapMape\%). Scaling each configuration's compute times by the ratio of the clock during the compute measurement to the clock during the run removes almost all of it (mean \nCapClockMape\%, maximum \nCapClockMax\%), so the error is the clock, not the pipeline model. In our very first runs, at default clocks and without clock sampling, the effect changed a conclusion: for a 1\,024-token prefill with 14 resident layers the balanced placement measured 374~ms against 364~ms for the contiguous one, although the model predicts the opposite. Without clock samples we cannot confirm the cause. A plausible mechanism, consistent with the diagnostic run of Section~\ref{sec:method}, is that with a balanced placement copies overlap computation for the whole iteration, which raises power draw and lowers the clock while the computation is on the critical path.
+
+\input{ada.tex}

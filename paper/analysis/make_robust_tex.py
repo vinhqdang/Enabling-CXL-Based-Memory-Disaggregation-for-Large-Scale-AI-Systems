@@ -2,6 +2,7 @@
 import json
 import math
 import os
+import statistics as st
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SUM = os.path.join(ROOT, "results", "summary")
@@ -86,7 +87,60 @@ Workload & Clock & $r$ & $k$ & $n$ & Balanced & Contiguous & Model & Random (mea
 """)
 
 
+def tex_t(w):
+    a = f"{int(w.split(':')[1]):,}".replace(",", "\\,")
+    return a
+
+
+def ada_tex(m, d):
+    s, first = d["S2"], d["S1"]
+    top = max(s["rows"], key=lambda r: r["contig"])
+    wl = list(dict.fromkeys(r["workload"] for r in s["rows"]))
+    lo, hi = min(v[0] for v in s["clock"].values()), max(v[2] for v in s["clock"].values())
+    m.update(nAdaN=s["n"], nAdaFidle=f"{s['f_idle_ms']:.1f}", nAdaF=f"{st.mean(s['f_ms'].values()):.1f}",
+             nAdaMape=f"{s['inrun']['mean']:.2f}", nAdaMax=f"{s['inrun']['max']:.1f}",
+             nAdaCal=f"{s['calibrated']['mean']:.1f}", nAdaCalMax=f"{s['calibrated']['max']:.1f}",
+             nAdaTop=f"{top['contig']:.2f}", nAdaTopModel=f"{top['contig_model']:.2f}",
+             nAdaRandWorst=f"{100 * (max(r['rand_max'] for r in s['rows']) - 1):.0f}",
+             nAdaRandBest=f"{100 * (1 - min(r['rand_min'] for r in s['rows'])):.0f}",
+             nAdaRev=f"{100 * (1 - min(r['contig'] for r in s['rows'])):.1f}",
+             nAdaClkLo=mhz(lo), nAdaClkHi=mhz(hi), nAdaCv=f"{s['cv_mean_pct']:.1f}", nAdaCvMax=f"{s['cv_max_pct']:.1f}",
+             nAdaFirst=f"{first['inrun']['mean']:.1f}", nAdaFirstMax=f"{first['inrun']['max']:.0f}")
+    cells = {(r["workload"], r["r"], r["k"]): r for r in s["rows"]}
+    body = []
+    for w in wl:
+        for k in (2, 3):
+            row = [f"prefill $T={tex_t(w)}$" if k == 2 else "", f"{s['fc'][w]:.2f}" if k == 2 else "", str(k)]
+            for r in (7, 14, 21):
+                x = cells[w, r, k]
+                row += [f"{x['balanced_ms']:.1f}", f"{x['contig']:.3f}", f"{x['contig_model']:.3f}"]
+            body.append(" & ".join(row) + "\\\\")
+        body.append("\\addlinespace")
+    open(os.path.join(ROOT, "paper", "tab_ada.tex"), "w").write(r"""\begin{table*}[t]
+\centering
+\caption{Second GPU architecture: NVIDIA RTX 5000 Ada (laptop), default clocks, Llama-3.2-3B layer kernels. Columns as in Table~\ref{tab:llm}; $f/c$ and the predictions use the compute times recorded during streaming.}
+\label{tab:ada}
+\small
+\begin{tabular}{lrrrrrrrrrrr}
+\toprule
+ & & & \multicolumn{3}{c}{$r=7$} & \multicolumn{3}{c}{$r=14$} & \multicolumn{3}{c}{$r=21$}\\
+\cmidrule(lr){4-6}\cmidrule(lr){7-9}\cmidrule(lr){10-12}
+Workload & $f/c$ & $k$ & Bal. & Cont. & Model & Bal. & Cont. & Model & Bal. & Cont. & Model\\
+\midrule
+""" + "\n".join(body[:-1]) + r"""
+\bottomrule
+\end{tabular}
+\end{table*}
+""")
+
+
 def llm_macros(m, s):
+    if s["name"] == "t4_llm_llama3b_default":
+        top = max(s["rows"], key=lambda r: r["contig"])
+        m.update(nLlmDefN=s["total"], nLlmDef=f"{s['all']['mean']:.1f}", nLlmDefMax=f"{s['all']['max']:.1f}",
+                 nLlmDefIn=f"{s['inrun']['mean']:.1f}", nLlmDefInMax=f"{s['inrun']['max']:.1f}",
+                 nLlmDefTop=f"{top['contig']:.2f}", nLlmDefTopModel=f"{top['contig_model']:.2f}")
+        return
     if s["name"] == "t4_llm_llama3b_lock450":  # session without copy tests
         m.update(nLlmDistN=s["total"], nLlmDist=f"{s['all']['mean']:.1f}")
         return
@@ -153,6 +207,9 @@ def write(res):
         u = r["t4_unlocked_G"]
         m.update(nInrunMape=f"{u['inrun_c']['mean']:.2f}", nInrunMax=f"{u['inrun_c']['max']:.2f}",
                  nInrunCon=f"{u['inrun_c_contiguous_first']['mean']:.2f}")
+    a = load("second_gpu.json")
+    if a:
+        ada_tex(m, a)
     if res:
         robust_macros(m, res["t4_robust"])
     for s in load("llm.json") or []:

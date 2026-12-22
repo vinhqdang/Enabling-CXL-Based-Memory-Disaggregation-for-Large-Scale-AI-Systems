@@ -1,0 +1,22 @@
+\begin{table*}[t]
+\centering
+\caption{Second GPU architecture: NVIDIA RTX 5000 Ada (laptop), default clocks, Llama-3.2-3B layer kernels. Columns as in Table~\ref{tab:llm}; $f/c$ and the predictions use the compute times recorded during streaming.}
+\label{tab:ada}
+\small
+\begin{tabular}{lrrrrrrrrrrr}
+\toprule
+ & & & \multicolumn{3}{c}{$r=7$} & \multicolumn{3}{c}{$r=14$} & \multicolumn{3}{c}{$r=21$}\\
+\cmidrule(lr){4-6}\cmidrule(lr){7-9}\cmidrule(lr){10-12}
+Workload & $f/c$ & $k$ & Bal. & Cont. & Model & Bal. & Cont. & Model & Bal. & Cont. & Model\\
+\midrule
+prefill $T=704$ & 3.83 & 2 & 330.3 & 1.008 & 1.007 & 219.9 & 1.151 & 1.149 & 118.7 & 1.474 & 1.464\\
+ &  & 3 & 330.3 & 0.998 & 1.000 & 219.9 & 1.099 & 1.101 & 120.6 & 1.327 & 1.330\\
+\addlinespace
+prefill $T=1\,088$ & 1.80 & 2 & 331.0 & 1.143 & 1.141 & 247.5 & 1.325 & 1.318 & 242.5 & 1.143 & 1.149\\
+ &  & 3 & 330.5 & 1.099 & 1.094 & 246.4 & 1.269 & 1.260 & 242.0 & 1.079 & 1.080\\
+\addlinespace
+prefill $T=1\,472$ & 1.18 & 2 & 400.6 & 1.052 & 1.062 & 374.8 & 1.071 & 1.070 & 373.0 & 1.027 & 1.026\\
+ &  & 3 & 381.1 & 1.068 & 1.065 & 376.0 & 1.033 & 1.032 & 374.1 & 0.996 & 0.999\\
+\bottomrule
+\end{tabular}
+\end{table*}
