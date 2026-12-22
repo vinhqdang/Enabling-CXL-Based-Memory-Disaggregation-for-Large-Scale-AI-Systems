@@ -208,8 +208,8 @@ def place(c, f, sizes, budget, tol=0.02, n_random=8, seed=0):
       (a) everything fits: all resident, k = 0.
       (b) budget below the largest unit: infeasible (any placement with a streamed unit costs at
           least the largest unit), raises ValueError("infeasible").
-      (c) uniform units (relative spread <= tol in c, f and sizes): M = floor(budget / size) units
-          fit. M = 1: k = 1, r = 0. f <= c: k = 2, r = 0 (copies keep up with compute). Otherwise
+      (c) uniform units (relative spread <= tol in c, f and sizes): M = floor(budget / max(sizes))
+          units fit. M = 1: k = 1, r = 0. f <= c: k = 2, r = 0 (copies keep up with compute). Otherwise
           candidates k = 2 (and k = 3 unless f >= 2c), r = min(M - k, L - k) residents at balanced
           positions, evaluated with cycle_time_exact; the fastest is kept (ties to smaller k).
       (d) non-uniform: for k = 1..min(4, L), local_search_steepest from the default start and from
@@ -233,7 +233,7 @@ def place(c, f, sizes, budget, tol=0.02, n_random=8, seed=0):
 
     uniform = all(spread(x) <= tol for x in (c, f, sizes))
     if uniform:
-        size = sum(sizes) / L
+        size = max(sizes)  # largest unit, so the budget holds for every placement
         cbar, fbar = sum(c) / L, sum(f) / L
         M = int(math.floor(budget / size * (1 + 1e-12)))
         if M == 1:

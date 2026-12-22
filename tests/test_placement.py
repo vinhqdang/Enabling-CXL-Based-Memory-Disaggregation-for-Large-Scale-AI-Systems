@@ -402,6 +402,13 @@ def test_place_two_units_fit():
     assert _cost_ok(s, 2.0, out)
 
 
+def test_place_respects_budget_when_sizes_differ_within_tolerance():
+    c, f = [1.0] * 28, [2.0] * 28
+    s = [1.0] * 14 + [1.019] * 14
+    for budget in (1.019, 2.05, 3.06, 14.14, 20.3, 28.2):
+        assert _cost_ok(s, budget, place(c, f, s, budget)), budget
+
+
 def test_place_m_equals_L_minus_1():
     L = 6
     c, f, s = _uniform(L, 1.0, 1.5, 1.0)  # band: f < 2c, both k = 2 and k = 3 are candidates

@@ -86,7 +86,7 @@ Algorithm 1 and theoretical assumptions: The algorithm applies the uniform-layer
 
 \emph{Choice of $k$.} In the general branch $k$ is chosen by enumeration over $1,\dots,\min(4,L)$. For each $k$ the search returns a placement that fits the budget together with $k$ slots of the size of the largest streamed unit, and the $k$ with the smallest predicted iteration time is returned; ties go to the smaller $k$.
 
-\emph{Boundary cases.} The algorithm now handles a budget that holds the whole model (nothing is streamed), a budget smaller than the largest unit (infeasible), and a budget with room for one slot only. In the uniform branch $m>k$ holds automatically, so the condition $k\le m$ of the theorems is always satisfied.
+\emph{Boundary cases.} The algorithm now handles a budget that holds the whole model (nothing is streamed), a budget smaller than the largest unit (infeasible), and a budget with room for one slot only. In the uniform branch the number of units that fit is computed from the largest unit, so the result never exceeds the budget even when sizes differ within the tolerance, and $m>k$ holds automatically, so the condition $k\le m$ of the theorems is always satisfied.
 
 \action Algorithm~\ref{alg:place} and the paragraph that explains it in Section~\ref{sec:theory} were rewritten; the implementation in the repository follows the new version and is covered by tests.
 
@@ -132,7 +132,7 @@ Clarify that optimal placement is mathematically established for uniform layers 
 \end{concern}
 \response We agree. The optimality results hold for layers with equal compute times and equal copy times under the pipeline assumptions A1--A4, and we do not claim them for other cases.
 
-\action The abstract states the equal-cost condition. The full statement is given in the contributions (Section~\ref{sec:intro}), at the start of Section~\ref{sec:theory}, in Table~\ref{tab:evidence} and in the conclusion. Section~\ref{sec:theory} adds that equal layer sizes alone are not sufficient.
+\action The abstract states the equal-cost condition. The full statement is given in the contributions (Section~\ref{sec:intro}), at the start of Section~\ref{sec:theory}, in Table~\ref{tab:evidence} and in the conclusion. Section~\ref{sec:theory} adds that equal layer sizes alone are not sufficient. We also state more precisely that the results concern runtimes that keep or stream whole layers: the limitations in Section~\ref{sec:discussion} explain what the model gives when every layer is split instead.
 
 \begin{concern}
 Emphasize that the reported 1.50$\times$ speedup was achieved under locked GPU clock conditions.

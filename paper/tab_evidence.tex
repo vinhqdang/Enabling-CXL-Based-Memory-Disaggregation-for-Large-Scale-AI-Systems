@@ -7,12 +7,12 @@
 \toprule
 Statement & Status & Conditions\\
 \midrule
-Residents do not help if $f\le c$; balanced placement attains $\max(Lc,mf)$; closed form for a contiguous block (Theorems~\ref{thm:compute}--\ref{thm:contig}) & proved & uniform compute and copy times, A1--A4\\
+With at least two slots, residents do not help if $f\le c$; if $f>c$ and $(k-1)f\ge2c$, balanced placement attains $\max(Lc,mf)$; closed form for a contiguous block if $f>c$ (Theorems~\ref{thm:compute}--\ref{thm:contig}) & proved & uniform compute and copy times, whole layers, $k\le m$, A1--A4\\
 Mean model error \nAccMape\%, contiguous placement up to \nMeasPenaltyMax$\times$ slower & measured & Tesla T4, SM clock locked at \nClockLowMHz{} or \nClockHighMHz~MHz, simplified layer kernels, per-layer times from the same session\\
 Balanced never more than 1\% slower, contiguous up to \nUnlockedPenaltyMax$\times$ slower, mean model error \nUnlockedMape\% & measured & Tesla T4, default clocks, simplified layer kernels\\
 Contiguous placement up to \nAdaTop$\times$ slower, mean model error \nAdaMape\% & measured & RTX 5000 Ada laptop GPU, default clocks, simplified layer kernels, compute times recorded during streaming\\
 Complete Llama-3.2-3B with trained weights: mean model error \nLlmMape\%, contiguous placement up to \nLlmTop$\times$ slower & measured & Tesla T4, SM clock locked at 450~MHz, unloaded copy path\\
-Complete Llama-3.2-3B at default clocks: contiguous placement up to \nLlmDefTop$\times$ (T4) and \nAdaLlmTop$\times$ (RTX 5000 Ada) slower & measured & Tesla T4 and RTX 5000 Ada laptop GPU, default clocks\\
+Complete Llama-3.2-3B at default clocks: contiguous placement up to \nLlmDefTop$\times$ (T4) and \nAdaLlmTop$\times$ (RTX 5000 Ada) slower; mean calibrated model error \nLlmDef\% (largest \nLlmDefMax\%) and \nAdaLlmCal\% (largest \nAdaLlmCalMax\%) & measured & Tesla T4 and RTX 5000 Ada laptop GPU, default clocks\\
 Placement with the output head as a unit (Figure~\ref{fig:nonuniform}) & predicted & model with measured per-unit times; search without optimality guarantee\\
 Iteration time on faster paths and on CXL memory (Figure~\ref{fig:bandwidth}) & predicted & constant copy time per layer; no CXL device was measured\\
 \bottomrule
