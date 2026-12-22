@@ -274,9 +274,6 @@ class Streamer:
                     pkv = kwargs[key] if key is not None else None
                     self._L0 = pkv.get_seq_length() if pkv is not None else 0
                 self.capture[u] = (args, dict(kwargs), self._L0)
-            if self.timing:
-                self._ts = ev(True)
-                self._ts.record(COMP)
             if u in self.streamed:
                 g = self.gcount
                 self.gcount += 1
@@ -284,6 +281,9 @@ class Streamer:
                 assert self.S[g % self.m] == u, "streamed visits out of order"
                 COMP.wait_event(self.copy_done.pop(g))
                 _assign(self.slot_binds[g % self.k][u])
+            if self.timing:  # after the wait, so that a streamed layer's time is computation only
+                self._ts = ev(True)
+                self._ts.record(COMP)
         return hook
 
     def _post(self, u):
