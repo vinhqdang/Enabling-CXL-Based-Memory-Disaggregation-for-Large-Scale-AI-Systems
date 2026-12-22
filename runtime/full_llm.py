@@ -682,12 +682,16 @@ def run_config(M, wl, job, rep, f_map, c_map, c_other):
         return
     st = None
     try:
-        st = Streamer(units, res, k)
+        st = Streamer(units, res, k, timing=M["inrun"])
         run_phase(M["model"], wl, st, sb.WARM_ITERS, 0)
         link_pre = probe_link(st)
         w = sb.Window()
         with w:
             out = run_phase(M["model"], wl, st, wl["n_iters"], wl["warmup"])
+        layer_run = None
+        if M["inrun"]:  # per-layer compute times from two further iterations, outside the timed window
+            extra = run_phase(M["model"], wl, st, wl["warmup"] + 2, wl["warmup"])
+            layer_run = [sb.rnd(statistics.mean(col)) for col in zip(*extra["layer_ms"])]
         link_post = probe_link(st)
         lb = max(sum(c_map.values()) + c_other, sum(f_map[u] for u in S))
         period = out["period"]
@@ -699,7 +703,8 @@ def run_config(M, wl, job, rep, f_map, c_map, c_other):
                       host_enqueue_ms=sb.rnd(out["host_enqueue_ms"]),
                       n_iters=wl["n_iters"], warmup=wl["warmup"],
                       lb_ms=sb.rnd(lb), period_over_lb=sb.rnd(period / lb),
-                      link_unit=(S[0] if S else None), link_pre_ms=link_pre, link_post_ms=link_post)
+                      link_unit=(S[0] if S else None), link_pre_ms=link_pre, link_post_ms=link_post,
+                      layer_run_ms=layer_run)
         fields.update(w.stats())
         record("stream", **fields)
     except getattr(torch, "OutOfMemoryError", RuntimeError) as exc:
@@ -815,7 +820,7 @@ def run_model(args, specs, rs, placements, ks, reps):
            ff=G["ff"], vocab=cfg.vocab_size, layer_bytes=units[0].nbytes,
            layer_total_bytes=G["layer_total"], attn_implementation=cfg._attn_implementation,
            logits_kw=LOGITS_KW, pinned=not DRY)
-    M = dict(name=name, model=model, tok=tok, units=units, G=G, rs=rs, placements=placements,
+    M = dict(inrun=args.inrun, name=name, model=model, tok=tok, units=units, G=G, rs=rs, placements=placements,
              ks=ks, fallback=args.fallback_timing, check_ok=None)
     stream_ids = token_stream(tok, required_tokens(specs))
     wls = [make_wl(s, stream_ids) for s in specs]
@@ -868,6 +873,8 @@ def main():
     ap.add_argument("--budget", type=float, default=0.0,
                     help="seconds after which no new measurement starts (0 = unlimited)")
     ap.add_argument("--dry", action="store_true", help="CPU control-flow check with a tiny random model")
+    ap.add_argument("--inrun", action="store_true",
+                    help="also record per-layer compute times during streaming (for runs without a clock lock)")
     ap.add_argument("--fallback-timing", action="store_true",
                     help="measure layer compute by replay even when all layers fit (tests that path)")
     args = ap.parse_args()

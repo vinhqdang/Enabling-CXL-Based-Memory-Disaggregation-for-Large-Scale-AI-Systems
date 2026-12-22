@@ -12,6 +12,7 @@ Steps (each is a separate process, output in results/raw/<tag>_*.log):
   llm      complete Llama-3.2-3B-Instruct with real weights (downloads about 6.4 GB)
 
 Locking the clock (nvidia-smi -lgc) needs administrator or root rights. The lock is released at the end.
+Without these rights use --lock none: per-layer times are then also recorded during streaming.
 Requires torch with CUDA, transformers and accelerate. Close other GPU programs and plug in the charger.
 """
 import argparse
@@ -108,13 +109,16 @@ if __name__ == "__main__":
     print("prompt lengths for the study:", T)
     wl = ",".join(f"pre:{t}" for t in T)
     s = a.session_id
+    if lock == "none" and "robust" in steps:
+        print("No clock lock: the robust step runs at default clocks with in-run timelines; the default step is skipped.")
+        steps = [x for x in steps if x != "default"]
     if "robust" in steps:
-        run("robust_bench.py", f"{tag}_robust_S{s}.log", "--session-id", s, "--workloads", wl, "--lock", lock,
-            "--warm", a.warm, *dry)
+        run("robust_bench.py", f"{tag}_robust{'def' if lock == 'none' else ''}_S{s}.log", "--session-id", s, "--workloads", wl, "--lock", lock,
+            "--warm", a.warm, "--timeline", *dry)
     if "default" in steps:
         run("robust_bench.py", f"{tag}_robustdef_S{s}.log", "--session-id", s, "--workloads", wl, "--lock", "none",
-            "--n-random", 3, "--reps", 2, "--warm", a.warm, *dry)
+            "--n-random", 3, "--reps", 2, "--warm", a.warm, "--timeline", *dry)
     if "llm" in steps:
         w = wl + ",dec:16:512"
-        run("full_llm.py", f"{tag}_llm_llama3b_lock.log", "--workloads", w, "--lock-clocks", lock, "--reps", 2, *dry)
+        run("full_llm.py", f"{tag}_llm_llama3b_{'default' if lock == 'none' else 'lock'}.log", "--workloads", w, "--lock-clocks", lock, "--reps", 2, "--inrun", *dry)
     print("\nDone. Logs:", RAW, f"({tag}_*.log)")

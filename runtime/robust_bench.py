@@ -200,7 +200,7 @@ def link_probe(bench, unit, slot):
     return [sb.rnd(x) for x in samples]
 
 
-def robust_run(bench, wl, run, session, f_alone, c_map, slot=None):
+def robust_run(bench, wl, run, session, f_alone, c_map, slot=None, timeline=False):
     N = bench.N
     res = sb.layer_set(run["placement"], bench.L, run["r"])
     res = sorted(res)
@@ -213,7 +213,7 @@ def robust_run(bench, wl, run, session, f_alone, c_map, slot=None):
     link_pre = link_probe(bench, S[0], slot) if probe else None
     w = sb.Window()
     with w:
-        out = bench.run_stream(res, run["k"], wl, wl["n_iters"], wl["warmup"], timeline=False)
+        out = bench.run_stream(res, run["k"], wl, wl["n_iters"], wl["warmup"], timeline=timeline)
     link_post = link_probe(bench, S[0], slot) if probe else None
     lb = max(sum(c_map[u] for u in range(N)), sum(f_alone[u] for u in S))
     rec = dict(exp="robust", model=bench.name, kind="stream", workload=wl["name"], placement=pl,
@@ -310,7 +310,7 @@ def run_model(args, dry, workloads, lock_default, lock_map, clocks, rs, ks):
             if sb.over_budget():
                 sb.NOTES.append(f"budget reached inside workload {spec} of {name}")
                 break
-            robust_run(bench, wl, run, args.session_id, f_alone, c_map, slot)
+            robust_run(bench, wl, run, args.session_id, f_alone, c_map, slot, args.timeline)
 
         all_end = all_resident_record(bench, wl, gpu_all, c_map, "allres_end")
         sb.say(f"{name} {spec}: all-resident drift end/start = {all_end / all_start:.4f}"
@@ -341,6 +341,8 @@ def main():
                     help="resident-compute warm-up seconds before each workload")
     ap.add_argument("--budget", type=float, default=0.0,
                     help="seconds after which no new measurement starts (0 = unlimited)")
+    ap.add_argument("--timeline", action="store_true",
+                    help="after each timed run, record per-unit start and end times of one further iteration")
     ap.add_argument("--dry", action="store_true", help="CPU control-flow check with tiny shapes")
     args = ap.parse_args()
 
