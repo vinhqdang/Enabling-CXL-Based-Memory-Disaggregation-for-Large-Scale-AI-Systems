@@ -1,0 +1,14 @@
+\subsection{Repeated runs, random placements and predictions across sessions}
+\label{sec:res-robust}
+
+The configurations of Section~\ref{sec:res-placement} were measured once, with one random placement per cell. We therefore repeated part of the study in \nRobSess{} separate sessions, each on a newly allocated Colab virtual machine with a Tesla T4. Every session measures the contiguous-first and the balanced placement three times and ten random placements once, in shuffled order, for $r=7,14,21$ and $k=2,3$. We treat the session, not the run, as the independent unit: values are first averaged within a session, and intervals are 95\% Student $t$ intervals over the session means.
+
+\emph{Variability.} Repeated runs of one configuration within a session had a coefficient of variation of \nRobCvMean\% on average and at most \nRobCvMax\%, and the all-resident iteration time at the end of a workload differed by at most \nRobDrift\% from that at its start. Table~\ref{tab:robust} gives the ratios of iteration times.
+
+\emph{Random placements.} Ten random placements per cell show what a single one cannot: with three slots a random placement is on average within \nRobRandThree\% of the balanced one in every cell, but with two slots single random placements were up to \nRobRandWorst\% slower. Random placement is therefore not a safe substitute for the balanced one, which costs nothing more to compute. No random placement was more than \nRobRandBest\% faster than the balanced one.
+
+\emph{Calibrated and predictive accuracy.} The errors reported so far are \emph{calibrated}: the per-layer times come from the same session as the predicted iterations. Over the \nRobN{} repeated runs this error is \nRobWithin\% on average and at most \nRobWithinMax\%. The repeated sessions also allow a \emph{predictive} test, in which the per-layer times of one session predict the iteration times measured in another one, on a different virtual machine. The mean error of these predictions is \nRobCross\% and the largest \nRobCrossMax\%. The model thus carries over between machines with the same GPU type, the same clock and the same path. It does not predict other GPUs from T4 measurements, because $c_i$ and $f_i$ must be measured on the device in question.
+
+\emph{When the lock fails.} \nRobLostText{} We report these runs separately because their calibration input is invalid, a condition that is visible in the clock samples without looking at the iteration times. Including them, the mean calibrated error over all \nRobAllN{} runs is \nRobAll\% and the maximum \nRobAllMax\%.
+
+\input{tab_robust.tex}
