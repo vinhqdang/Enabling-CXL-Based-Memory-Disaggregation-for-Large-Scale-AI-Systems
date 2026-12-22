@@ -442,8 +442,8 @@ def setup_matplotlib():
 
 
 ACC_REGIME_COLORS = {"prefill, f/c > 1": "#D55E00", "prefill, f/c <= 1": "#009E73", "decode": "#CC79A7"}
-ACC_PLACEMENTS = [("contiguous_first", "o", "contiguous_first"), ("contiguous_last", "s", "contiguous_last"),
-                  ("balanced", "^", "balanced"), ("random0", "D", "random0, random1"),
+ACC_PLACEMENTS = [("contiguous_first", "o", "contiguous first"), ("contiguous_last", "s", "contiguous last"),
+                  ("balanced", "^", "balanced"), ("random0", "D", "random"),
                   ("none", "x", "none (all streamed)")]
 
 
@@ -492,8 +492,8 @@ def fig_accuracy(plt, figs, rows):
         axis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
         axis.set_minor_locator(NullLocator())
         axis.set_minor_formatter(NullFormatter())
-    ax_a.set_xlabel("Predicted period, calibrated (ms)")
-    ax_a.set_ylabel("Measured period (ms)")
+    ax_a.set_xlabel("Predicted iteration time, calibrated (ms)")
+    ax_a.set_ylabel("Measured iteration time (ms)")
     ax_a.text(0.02, 0.98, "(a)", transform=ax_a.transAxes, va="top", ha="left", weight="bold")
 
     edges = [-6 + 0.5 * i for i in range(25)]
@@ -514,14 +514,14 @@ def fig_accuracy(plt, figs, rows):
     ax_b.set_ylim(0.7, 10000)
     ax_b.set_ylabel("Configurations (log scale)")
     ax_b.text(0.02, 0.98, "(b)", transform=ax_b.transAxes, va="top", ha="left", weight="bold")
-    short = {"prefill, f/c > 1": "prefill f/c > 1", "prefill, f/c <= 1": "prefill f/c <= 1", "decode": "decode"}
+    short = {"prefill, f/c > 1": "prefill f/c > 1", "prefill, f/c <= 1": "prefill f/c $\\leq$ 1", "decode": "decode"}
     ax_b.text(0.03, 0.87, "mean absolute error", transform=ax_b.transAxes, va="top", ha="left", fontsize=6)
     for i, (reg, col) in enumerate(ACC_REGIME_COLORS.items()):
         if reg in mae:
             ax_b.text(0.03, 0.79 - 0.08 * i, f"{short[reg]}: {mae[reg]:.2f} %", transform=ax_b.transAxes,
                       va="top", ha="left", color=col, fontsize=6)
 
-    handles = [Line2D([], [], ls="none", marker="o", markersize=4, color=col, label=reg)
+    handles = [Line2D([], [], ls="none", marker="o", markersize=4, color=col, label=reg.replace("<=", "$\\leq$"))
                for reg, col in ACC_REGIME_COLORS.items()]
     handles += [Line2D([], [], ls="none", marker=m, markersize=4, color="black", markerfacecolor="none"
                        if m == "x" else "black", label=lab) for _, m, lab in ACC_PLACEMENTS]
@@ -559,15 +559,13 @@ def fig_penalty(plt, figs, ctx_by_source, ptable):
         ctx = ctx_by_source[src]
         sub = [e for e in ents if (e["source"], e["model"], e["workload"]) == (src, model, wl)]
         ks = sorted({e["k"] for e in sub})
-        for placement, col in (("contiguous_first", COLORS[0]), ("balanced", COLORS[1])):
+        for placement, col in (("contiguous_first", COLORS[1]), ("balanced", COLORS[0])):
             for k in ks:
                 cur = dense_curves(ctx, model, wl, k, placement)
                 if cur is None:
                     continue
-                xs, base, cont = cur
-                ax.plot(xs, base, color=col, linewidth=0.7, linestyle=":" if k == ks[0] else "-.")
-                if cont[0] is not None:
-                    ax.plot(xs, cont, color=col, linewidth=0.9, linestyle="-" if k == ks[-1] else "--")
+                xs, base, _ = cur
+                ax.plot(xs, base, color=col, linewidth=0.9, linestyle="-" if k == ks[-1] else "--")
             for e in sub:
                 y = e["measured_cf_ms"] if placement == "contiguous_first" else e["measured_bal_ms"]
                 lb = e["lb_cal_cf_ms"] if placement == "contiguous_first" else e["lb_cal_bal_ms"]
@@ -576,18 +574,18 @@ def fig_penalty(plt, figs, ctx_by_source, ptable):
                 ax.scatter([e["r"]], [y / lb], s=14, marker="o" if e["k"] == ks[0] else "s",
                            color=col, edgecolor="black", linewidth=0.3, zorder=3)
         ax.axhline(1.0, color="black", linewidth=0.5, linestyle=":")
-        ax.set_xlabel("Resident units r")
-        ax.set_ylabel("Period / lower bound")
+        ax.set_xlabel("Resident layers r")
+        ax.set_ylabel("Iteration time / lower bound")
         ax.text(0.02, 0.96, f"prefill T = {prefill_t(wl)}", transform=ax.transAxes, va="top", fontsize=6)
     ytop = max(ax.get_ylim()[1] for ax in axes.flat[:len(keys)])
     for ax in axes.flat[:len(keys)]:
         ax.set_ylim(0.97, ytop)
-    handles = [plt.Line2D([], [], color=COLORS[0], label="contiguous first"),
-               plt.Line2D([], [], color=COLORS[1], label="balanced"),
-               plt.Line2D([], [], color="black", linestyle="-", label="calibrated model, contention"),
-               plt.Line2D([], [], color="black", linestyle=":", label="calibrated model, base"),
-               plt.Line2D([], [], color="black", marker="o", linestyle="", label="measured, smaller k"),
-               plt.Line2D([], [], color="black", marker="s", linestyle="", label="measured, larger k")]
+    handles = [plt.Line2D([], [], color=COLORS[1], label="contiguous first"),
+               plt.Line2D([], [], color=COLORS[0], label="balanced"),
+               plt.Line2D([], [], color="black", linestyle="--", label="calibrated model, k=2"),
+               plt.Line2D([], [], color="black", linestyle="-", label="calibrated model, k=3"),
+               plt.Line2D([], [], color="black", marker="o", linestyle="", label="measured, k=2"),
+               plt.Line2D([], [], color="black", marker="s", linestyle="", label="measured, k=3")]
     fig.legend(handles=handles, frameon=False, fontsize=6.5, loc="lower center", ncol=3)
     fig.tight_layout(rect=[0, 0.1, 1, 1])
     out = os.path.join(figs, "fig_penalty.pdf")
@@ -628,9 +626,8 @@ def fig_timeline(plt, figs, ptable, rows):
         ax.axvline(rec["period_ms"], color="black", linewidth=0.5, linestyle=":")
         ax.set_yticks([0.4, 1.6])
         ax.set_yticklabels(["copy", "compute"])
-        ax.set_ylim(-0.1, 2.2)
-        ax.text(0.01, 0.98, f"{p}, period {rec['period_ms']:.1f} ms", transform=ax.transAxes, va="top",
-                fontsize=6)
+        ax.set_ylim(-0.1, 2.1)
+        ax.set_title(f"{p.replace('_', ' ')}, iteration time {rec['period_ms']:.1f} ms", fontsize=6.5, loc="left", pad=3)
     axes[1].set_xlabel("Time from iteration start (ms)")
     axes[1].set_xlim(xmin * 1.02, xmax * 1.02)
     handles = [plt.Rectangle((0, 0), 1, 1, color=COLORS[0], label="resident unit compute"),
@@ -653,7 +650,7 @@ def fig_slots(plt, figs, sweeps):
         return
     n = len(groups)
     fig, axes = plt.subplots(n, 1, figsize=(3.4, 2.3 * n + 1.0), squeeze=False)
-    cols = {"balanced": COLORS[1], "contiguous_first": COLORS[0]}
+    cols = {"balanced": COLORS[0], "contiguous_first": COLORS[1]}
     for ax, (key, plc) in zip(axes[:, 0], groups.items()):
         for p in ("contiguous_first", "balanced"):
             pts = plc.get(p, [])
@@ -663,17 +660,14 @@ def fig_slots(plt, figs, sweeps):
             ax.scatter(ks, [x["measured_ms"] for x in pts], s=18, marker=MARKERS[p], color=cols[p],
                        edgecolor="black", linewidth=0.3, zorder=3)
             if all(x["pred_cal_ms"] is not None for x in pts):
-                ax.plot(ks, [x["pred_cal_ms"] for x in pts], color=cols[p], linestyle=":", linewidth=0.8)
-            if all(x["pred_cal_cont_ms"] is not None for x in pts):
-                ax.plot(ks, [x["pred_cal_cont_ms"] for x in pts], color=cols[p], linestyle="-", linewidth=0.9)
+                ax.plot(ks, [x["pred_cal_ms"] for x in pts], color=cols[p], linestyle="-", linewidth=0.9)
         ax.set_xlabel("Slots k")
-        ax.set_ylabel("Period (ms)")
-        ax.text(0.02, 0.96, f"{key[1]}, {key[2].replace(':', ' ')}, r={key[3]}", transform=ax.transAxes,
-                va="top", fontsize=6)
+        ax.set_ylabel("Iteration time (ms)")
+        ax.text(0.98, 0.96, f"prefill T = {prefill_t(key[2])}, r = {key[3]}", transform=ax.transAxes,
+                va="top", ha="right", fontsize=6)
     handles = [plt.Line2D([], [], color=cols["contiguous_first"], label="contiguous first"),
                plt.Line2D([], [], color=cols["balanced"], label="balanced"),
-               plt.Line2D([], [], color="black", linestyle="-", label="calibrated model, contention"),
-               plt.Line2D([], [], color="black", linestyle=":", label="calibrated model, base"),
+               plt.Line2D([], [], color="black", linestyle="-", label="calibrated model"),
                plt.Line2D([], [], color="black", marker="o", linestyle="", label="measured")]
     fig.legend(handles=handles, frameon=False, fontsize=5.5, loc="lower center", ncol=2)
     fig.tight_layout(rect=[0, 0.1, 1, 1])
@@ -688,8 +682,8 @@ def fig_nonuniform(plt, figs, nu):
         skip("fig_nonuniform.pdf: no non-uniform (head) study data")
         return
     fig, ax = plt.subplots(figsize=(3.4, 3.0))
-    names = {"a": ("contiguous layers, head streamed", COLORS[0]),
-             "b": ("balanced layers, head streamed", COLORS[1]),
+    names = {"a": ("contiguous layers, head streamed", COLORS[1]),
+             "b": ("balanced layers, head streamed", COLORS[0]),
              "c": ("head resident, balanced layers", COLORS[2]),
              "d": ("local search (all units)", COLORS[3])}
     for key, (label, col) in names.items():
@@ -700,7 +694,7 @@ def fig_nonuniform(plt, figs, nu):
                 ax.plot([p[0] for p in pts], [p[1] for p in pts], color=col, linestyle=ls,
                         marker="o", markersize=2.5, linewidth=0.9, label=f"{label}, k={k}")
     ax.set_xlabel("Memory budget (layer equivalents)")
-    ax.set_ylabel("Calibrated period (ms)")
+    ax.set_ylabel("Predicted iteration time (ms)")
     handles, labels = ax.get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", ncol=2, frameon=False, fontsize=5)
     fig.tight_layout(rect=[0, 0.3, 1, 1])
@@ -908,7 +902,7 @@ def fig_unlocked(plt, figs, unl_rows):
             ax.set_title(f"prefill $T$={prefill_t(wl)}", fontsize=7, pad=3)
         ymax = max(r["period_ms"] / r["lb_cal_ms"] for r in grid)
         axes[0, 0].set_ylim(0.98, ymax + 0.02)
-        axes[0, 0].set_ylabel("period / lower bound")
+        axes[0, 0].set_ylabel("iteration time / lower bound")
         handles = [
             plt.Line2D([], [], color=cols["contiguous_first"], marker="o", linestyle="", label="contiguous first"),
             plt.Line2D([], [], color=cols["balanced"], marker="o", linestyle="", label="balanced"),
@@ -917,7 +911,7 @@ def fig_unlocked(plt, figs, unl_rows):
         ]
         fig.legend(handles=handles, frameon=False, fontsize=7, loc="lower center", ncol=2,
                    bbox_to_anchor=(0.5, 0.0))
-        fig.supxlabel("resident units $r$", fontsize=8, y=0.23)
+        fig.supxlabel("resident layers $r$", fontsize=8, y=0.2)
         fig.subplots_adjust(left=0.2, right=0.985, bottom=0.36, top=0.9, wspace=0.12)
         out = os.path.join(figs, "fig_unlocked.pdf")
         fig.savefig(out)
@@ -1050,7 +1044,10 @@ def main():
     for wl in sorted({r["workload"] for r in main_rows}):
         vals = [r["f_over_c"] for r in main_rows if r["workload"] == wl]
         regimes[wl] = {"mean_f_over_c": round(mean(vals), 4), "regime": regime_label(mean(vals)), "n": len(vals)}
-    ratio_vals = [v["mean_f_over_c"] for v in regimes.values()]
+    by_model = defaultdict(list)  # f/c differs between model shapes with the same workload name
+    for r in main_rows:
+        by_model[r["model"], r["workload"]].append(r["f_over_c"])
+    ratio_vals = [mean(v) for v in by_model.values()]
     max_pen = max((e for e in ptable), key=lambda e: e["measured_ratio"], default=None)
     penalty = {"table": ptable, "max_measured": max_pen,
                "ratio_min": min(ratio_vals) if ratio_vals else None,
@@ -1332,12 +1329,12 @@ def main():
         ("TransferBoundMaxT", fmt_int(prefill_T["transfer_bound_max_T"])),
         ("RatioTransferMin", fmt(prefill_T["transfer_ratio_min"], 2)),
         ("RatioTransferMax", fmt(prefill_T["transfer_ratio_max"], 2)),
-        ("ComputeBoundMinT", fmt_int(prefill_T["compute_bound_min_T"])),
+        ("ComputeBoundMinT", f"{prefill_T['compute_bound_min_T']:,}".replace(",", "\\,")),
         ("ComputeBoundSpreadPct", fmt(prefill_T["compute_bound_spread_max_pct"], 1)),
         ("RandomWorstPct", fmt_int(prefill_T["random_vs_balanced_worst"]["pct"]
                                    if prefill_T["random_vs_balanced_worst"] else None)),
         ("DecodeHostMaxErr", fmt(dec_block["calibrated"]["max_abs_err_pct"], 2)),
-        ("DecodeMape", fmt(dec_block["calibrated"]["mape_pct"], 2)),
+        ("DecodeMape", fmt(dec_block["calibrated"]["mape_pct"] + 1e-9, 2)),
         ("SweepBalTwoMs", fmt(sweep_point("balanced", 2), 1)),
         ("SweepBalThreeMs", fmt(sweep_point("balanced", 3), 1)),
         ("SweepCfTwoMs", fmt(sweep_point("contiguous_first", 2), 1)),
@@ -1381,7 +1378,7 @@ def main():
         ("AccRankWrong", "n/a" if rank.get("agree") is None else str(rank["pairs"] - rank["agree"])),
         ("MapeTransferPre", fmt(regimes_table["prefill transfer-bound (f/c > 1)"]["calibrated"]["mape_pct"], 2)),
         ("MapeComputePre", fmt(regimes_table["prefill compute-bound (f/c <= 1)"]["calibrated"]["mape_pct"], 2)),
-        ("MapeDecode", fmt(regimes_table["decode"]["calibrated"]["mape_pct"], 2)),
+        ("MapeDecode", fmt(regimes_table["decode"]["calibrated"]["mape_pct"] + 1e-9, 2)),
         ("SweepCfMinKModel", str(sk.get("smallest_k_within_tol", "n/a")) if sk else "n/a"),
         ("SweepCfFourMs", fmt(sweep_point("contiguous_first", 4), 1)),
         ("NonUnifBudget", fmt(MEDIAN_BUDGET, 0)),

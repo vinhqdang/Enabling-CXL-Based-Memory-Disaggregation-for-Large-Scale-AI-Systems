@@ -218,12 +218,12 @@ def fig_decode8b(out, rows):
                     ax.plot(xs, meas_y, ls="none", marker="o", ms=3.5,
                             mfc=col if k == 3 else "white", mec=col, mew=0.9, zorder=3)
             ax.axhline(1.0, color=INK, lw=0.5, ls=":")
-            ax.set_xlabel("resident units $r$")
-            ax.text(0.03, 0.97, title, transform=ax.transAxes, va="top", ha="left", fontsize=7)
+            ax.set_xlabel("resident layers $r$")
+            ax.set_title(title, fontsize=7, pad=3)
             ax.set_ylim(0.98, top + 0.03)
             ax.set_xticks(sorted({r["r"] for r in sel}))
             ax.tick_params(axis="x", labelsize=6.5)
-        axes[0, 0].set_ylabel("period / lower bound")
+        axes[0, 0].set_ylabel("iteration time / lower bound")
         handles = [
             Line2D([], [], color=ORANGE, lw=1.0, label="contiguous first"),
             Line2D([], [], color=BLUE, lw=1.0, label="balanced"),
@@ -234,7 +234,7 @@ def fig_decode8b(out, rows):
         ]
         fig.legend(handles=handles, frameon=False, fontsize=7, loc="lower center", ncol=6,
                    bbox_to_anchor=(0.5, 0.0), handlelength=2.2, columnspacing=1.2)
-        fig.subplots_adjust(left=0.085, right=0.99, bottom=0.27, top=0.97, wspace=0.30)
+        fig.subplots_adjust(left=0.085, right=0.99, bottom=0.27, top=0.90, wspace=0.30)
         return savefig(fig, out)
 
 
@@ -282,7 +282,7 @@ def fig_bandwidth(out):
         for label, res, k, col, ls in curves:
             ax.plot(grid, series[label], color=col, lw=1.1, ls=ls, label=label)
         ax.axhline(allres, color=INK, lw=0.8, ls="-.")
-        ax.text(grid[0] * 1.05, allres + 6, f"all resident, {allres:.0f} ms", fontsize=6.5, va="bottom")
+        ax.text(62, allres - 8, f"all resident, {allres:.0f} ms", fontsize=6.5, va="top", ha="right")
         ax.axvline(B_MEASURED, color=INK, lw=0.8, ls=":")
         ax.text(B_MEASURED * 1.06, 40, "measured T4 path\n12.3 GB/s", fontsize=6.5, va="bottom",
                 ha="left")

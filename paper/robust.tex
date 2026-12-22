@@ -1,7 +1,7 @@
 \subsection{Repeated runs, random placements and predictions across sessions}
 \label{sec:res-robust}
 
-The configurations of Section~\ref{sec:res-placement} were measured once, with one random placement per cell. We therefore repeated part of the study in \nRobSess{} separate sessions, each on a newly allocated Colab virtual machine with a Tesla T4. Every session measures the contiguous-first and the balanced placement three times and ten random placements once, in shuffled order, for $r=7,14,21$ and $k=2,3$. We treat the session, not the run, as the independent unit: values are first averaged within a session, and intervals are 95\% Student $t$ intervals over the session means.
+The configurations of Section~\ref{sec:res-placement} were measured once, with one random placement per cell. We therefore repeated part of the study in \nRobSess{} separate sessions, each on a newly allocated Colab virtual machine with a Tesla T4. Every session measured the contiguous-first and the balanced placement three times and ten random placements once, in shuffled order, for $r=7,14,21$ and $k=2,3$. The first session was cut off by the platform before its last six 768-token runs and before the decode workload; its completed runs are included. We treat the session, not the run, as the independent unit: values are first averaged within a session, and intervals are 95\% Student $t$ intervals over the session means.
 
 \emph{Variability.} Repeated runs of one configuration within a session had a coefficient of variation of \nRobCvMean\% on average and at most \nRobCvMax\%, and the all-resident iteration time at the end of a workload differed by at most \nRobDrift\% from that at its start. Table~\ref{tab:robust} gives the ratios of iteration times.
 

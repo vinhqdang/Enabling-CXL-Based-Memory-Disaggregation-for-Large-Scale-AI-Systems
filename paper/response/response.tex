@@ -8,7 +8,6 @@
 \input{numbers.tex}
 \input{numbers_robust.tex}
 \externaldocument{manuscript}
-\newcommand{\PENDING}[1]{\textcolor{red}{[PENDING: #1]}}
 \newcounter{cc}
 \newcommand{\reviewer}[2]{\section*{#1}\setcounter{cc}{0}\renewcommand{\thecc}{#2.\arabic{cc}}}
 \newenvironment{concern}{\refstepcounter{cc}\begin{tcolorbox}[breakable,colback=black!5,colframe=black!35,boxrule=0.4pt,arc=1pt]\textbf{Comment \thecc{} (reviewer's concern).} \itshape}{\end{tcolorbox}}
@@ -23,7 +22,7 @@ Original manuscript: Access-2026-59576\\
 
 Dear Dr.\ Dong, dear Reviewers,
 
-We thank you for the careful reading of our manuscript and for the constructive comments. We have addressed every comment. For each one we give the reviewer's concern, our response and the action taken. Section, table and equation numbers refer to the revised manuscript; all changes are highlighted in yellow in the file ``Highlighted PDF''.
+We thank you for the careful reading of our manuscript and for the constructive comments. We have addressed every comment. For each one we give the reviewer's concern, our response and the action taken. Section, table and equation numbers refer to the revised manuscript; new and changed text is highlighted in yellow in the file ``Highlighted PDF''. Deletions and text that only moved are not marked, and revised figures are listed at the end of this letter.
 
 The main changes are:
 \begin{itemize}\setlength{\itemsep}{1pt}
@@ -50,11 +49,11 @@ Experimental generalizability: The experiments are conducted exclusively on a Te
 \end{concern}
 \response We agree, and we added both.
 
-\emph{Complete LLM.} We ran Llama-3.2-3B-Instruct with its trained weights through the unmodified Hugging Face Transformers implementation, including rotary embeddings, a separate growing key--value cache per layer, the embedding and the output head. The tokens generated with streamed layers are identical to those of the fully resident model. Over \nLlmN{} runs on the T4 at a locked clock, the mean error of the calibrated model is \nLlmMape\% (largest \nLlmMax\%), and a contiguous block is up to \nLlmTop$\times$ slower than the balanced placement, where the model predicts \nLlmTopModel$\times$. We repeated the experiment at default clocks: over \nLlmDefN{} runs the contiguous block was up to \nLlmDefTop$\times$ slower, and the mean error was \nLlmDef\% (largest \nLlmDefMax\%), for the reason given in our response to Comment~R1.3.
+\emph{Complete LLM.} We ran Llama-3.2-3B-Instruct with its trained weights through the unmodified Hugging Face Transformers implementation, including rotary embeddings, a separate growing key--value cache per layer, the embedding and the output head. In the two streamed placements tested, the 32 generated tokens are identical to those of the fully resident model. Over \nLlmN{} runs on the T4 at a locked clock, the mean error of the calibrated model is \nLlmMape\% (largest \nLlmMax\%), and a contiguous block is up to \nLlmTop$\times$ slower than the balanced placement, where the model predicts \nLlmTopModel$\times$. These runs include \nLlmDipN{} in which the clock fell briefly below the lock. An earlier session, in which the bandwidth of the shared host changed during the runs, had a mean error of \nLlmDist\%; the manuscript reports it separately. We repeated the experiment at default clocks: over \nLlmDefN{} runs the contiguous block was up to \nLlmDefTop$\times$ slower (the model predicts \nLlmDefTopModel$\times$), and the mean error was \nLlmDef\% (largest \nLlmDefMax\%), for the reason given in our response to Comment~R1.3.
 
-\emph{Second architecture.} We repeated the placement study with the layer kernels on an RTX 5000 Ada laptop GPU (Ada Lovelace), with ten random placements per configuration. We could not lock the clock on this machine, so the runs use default clocks, and the compute times are recorded during streaming. The pattern is the same: the contiguous block is up to \nAdaTop$\times$ slower than the balanced placement, where the model gives \nAdaTopModel$\times$, and the mean error over \nAdaN{} runs is \nAdaMape\% (largest \nAdaMax\%). We also report a first session on this machine that failed, because its link changed speed with the power state during the runs. The complete Llama-3.2-3B-Instruct also runs on this GPU with output tokens identical to those of the all-resident model; over \nAdaLlmN{} runs the contiguous block was up to \nAdaLlmTop$\times$ slower than the balanced one.
+\emph{Second architecture.} We repeated the placement study with the layer kernels on an RTX 5000 Ada laptop GPU (Ada Lovelace), with ten random placements per configuration. We could not lock the clock on this machine, so the runs use default clocks, and the compute times are recorded during streaming. The pattern is the same: the contiguous block is up to \nAdaTop$\times$ slower than the balanced placement, where the model gives \nAdaTopModel$\times$, and the mean error over \nAdaN{} runs is \nAdaMape\% (largest \nAdaMax\%). Because these compute times are recorded in the run of the configuration itself, this error tests the pipeline model and is not a forecast; with compute times from the all-resident calibration it is \nAdaCal\% (largest \nAdaCalMax\%). We also report a first session on this machine that failed, because its link changed speed with the power state during the runs. The complete Llama-3.2-3B-Instruct also runs on this GPU with output tokens identical to those of the all-resident model; over \nAdaLlmN{} runs the contiguous block was up to \nAdaLlmTop$\times$ slower than the balanced one, where the calibrated model predicts \nAdaLlmTopModel$\times$. The mean error is \nAdaLlmCal\% (largest \nAdaLlmCalMax\%), and \nAdaLlmIn\% (largest \nAdaLlmInMax\%) when the compute times are scaled by those measured during the same run.
 
-\action New Section~\ref{sec:res-llm} with Table~\ref{tab:llm} and new Section~\ref{sec:res-ada} with Table~\ref{tab:ada}; the limitations in Section~\ref{sec:discussion} state which results rest on which GPU and model.
+\action New Section~\ref{sec:res-llm} with Table~\ref{tab:llm} and new Section~\ref{sec:res-ada} with Table~\ref{tab:ada}; Table~\ref{tab:evidence} states which GPU and model each result rests on, and the limitations in Section~\ref{sec:discussion} state what was not measured.
 
 \begin{concern}
 GPU clock frequency inconsistency: In Section V-A, the authors state that reducing the GPU clock frequency makes computation slower and consequently increases the ratio f/c. However, if the transfer time f remains unchanged, an increase in computation time c should decrease this ratio. Please correct this inconsistency throughout the manuscript.
@@ -72,9 +71,9 @@ Model accuracy under realistic conditions: Although the mean prediction error is
 
 \emph{Predictive accuracy.} We added a test in which the per-layer times of one session predict the iteration times of another session on a different virtual machine with the same GPU type and clock. Over \nRobCrossN{} such predictions the mean error is \nRobCross\% and the largest \nRobCrossMax\%.
 
-\emph{Default clocks.} The larger error has a specific cause. The compute times are calibrated with all layers resident, when the T4 runs at its power limit and lowers its clock. During streaming the GPU waits for copies, has power headroom and runs faster, so the calibrated times are too large. This affects mainly contiguous placements (mean error \nDefConMape\%) and hardly the balanced ones (\nDefBalMape\%). We tested this explanation directly: with compute times recorded during streaming, in an iteration that is not among the timed ones, the mean error over the same \nUnlockedN{} configurations falls from \nUnlockedMape\% to \nInrunMape\% and the largest from \nUnlockedMax\% to \nInrunMax\%. The error thus comes from the input, not from the pipeline model.
+\emph{Default clocks.} The larger error has a specific cause. The compute times are calibrated with all layers resident, when the T4 runs close to its power limit and lowers its clock. During streaming the GPU waits for copies, has power headroom and runs faster, so the calibrated times are too large. This affects mainly contiguous placements (mean error \nDefConMape\%) and hardly the balanced ones (\nDefBalMape\%). We tested this explanation directly: with compute times recorded during streaming, in an iteration that is not among the timed ones, the mean error over the same \nUnlockedN{} configurations falls from \nUnlockedMape\% to \nInrunMape\% and the largest from \nUnlockedMax\% to \nInrunMax\%. The error thus comes from the input, not from the pipeline model.
 
-\emph{Practical implication.} Without clock control the model should be used to rank placements, which it did correctly in all cases, and to bracket the iteration time between two clock states: all \nUnlockedN{} configurations lie within 5\% of this interval and \nDefInOne{} within 1\%. The interval is wide (\nDefWidth\% on average), and we say so.
+\emph{Practical implication.} Without clock control the model can be used to compare placements: it ordered 20 of the 21 pairs of placements whose measured times differ by more than 2\% correctly, including every such pair of contiguous-first and balanced placements. It also gives a range for the iteration time between two clock states: 23 of the \nUnlockedN{} configurations lie inside the interval, \nDefInOne{} within 1\% of it and all within 5\%. The interval is therefore approximate, and it is wide (\nDefWidth\% on average).
 
 \action Section~\ref{sec:res-power} was rewritten; the predictive test is in Section~\ref{sec:res-robust}; Sections~\ref{sec:res-acc} and~\ref{sec:discussion} and the abstract distinguish the two kinds of accuracy.
 
@@ -94,11 +93,11 @@ Algorithm 1 and theoretical assumptions: The algorithm applies the uniform-layer
 \begin{concern}
 Experimental robustness: The use of a single random placement per configuration and limited independent repetitions restricts the statistical reliability of the comparisons. Additional random placements, repeated experiments, and appropriate variability measures are recommended.
 \end{concern}
-\response We repeated part of the study in \nRobSess{} separate sessions, each on a newly allocated virtual machine. Each session measures the contiguous and the balanced placement three times and ten random placements once per configuration, in shuffled order. The session is the independent unit, and we report 95\% Student $t$ intervals over session means.
+\response We repeated part of the study in \nRobSess{} separate sessions, each on a newly allocated virtual machine. Each session measures the contiguous and the balanced placement three times and ten random placements once per configuration, in shuffled order; the first session was cut off before its last runs, and its completed runs are included. The session is the independent unit, and we report 95\% Student $t$ intervals over session means. Not every workload ran with a held lock in all four sessions; Table~\ref{tab:robust} gives the number of sessions for each (one to four), and no interval where there is only one.
 
 The coefficient of variation of repeated runs is \nRobCvMean\% on average and at most \nRobCvMax\%. The largest penalty of the contiguous placement is \nRobTop$\times$ with an interval of $\pm$\nRobTopCi. The additional random placements changed what we can say: with three slots a random placement is on average within \nRobRandThree\% of the balanced one, but with two slots single random placements were up to \nRobRandWorst\% slower, more than the \nRandomWorstPct\% we had seen with one random placement per cell.
 
-We also report what went wrong. In one session the clock fell below the lock during one workload; these 96 runs are reported separately. In another session the bandwidth of the shared host dropped at intervals, which produced the largest error of \nRobDipMax\%; these runs are included in all figures. In the other three sessions no run with a held lock deviates from the model by more than \nRobRestMax\%.
+Two sessions had disturbances, which we also report. In one session the clock fell below the lock during one workload; these 96 runs are reported separately. In another session the bandwidth of the shared host dropped at intervals, which produced the largest error of \nRobDipMax\%; these runs are included in all reported statistics. In the other three sessions no run with a held lock deviates from the model by more than \nRobRestMax\%.
 
 \action New Section~\ref{sec:res-robust} and Table~\ref{tab:robust}. Section~\ref{sec:method} states that the runs of the main study were measured once each.
 
@@ -107,7 +106,7 @@ Non-uniform layer optimization: The proposed local search strategy requires furt
 \end{concern}
 \response All of these details are now given.
 
-\emph{Search.} It starts from two deterministic placements and eight random feasible ones. The neighbourhood consists of all feasible sets reached by one exchange, one addition or one removal, at most $r(L-r)+L$ sets. The search moves to the best neighbour and stops when no neighbour improves the iteration time by more than a relative $10^{-9}$; since every step strictly decreases the iteration time and the number of placements is finite, it terminates, at a local optimum. One step costs $O(L^2)$ evaluations of $O(nL)$ time each. To check the quality we compared the search with exhaustive enumeration on \nSearchN{} random non-uniform instances: it found the global optimum in \nSearchOpt{} of them, with a mean gap of \nSearchMeanGap\% and a largest gap of \nSearchMaxGap\%. We state clearly that the result is not a certified global optimum.
+\emph{Search.} It starts from two deterministic placements and eight random feasible ones. The neighbourhood consists of all feasible sets reached by one exchange, one addition or one removal, at most $r(L-r)+L$ sets. The search moves to the best neighbour and stops when no neighbour improves the iteration time by more than a relative $10^{-9}$; since every step strictly decreases the iteration time and the number of placements is finite, it terminates, at a local optimum. One step costs $O(L^2)$ evaluations; one evaluation takes $O(nL)$ time with the simulation. Our implementation uses the circuit-mean evaluator and limits a search to 100 steps. To check the quality we compared the search with exhaustive enumeration on \nSearchN{} random non-uniform instances: it found the global optimum in \nSearchOpt{} of them, with a mean gap of \nSearchMeanGap\% and a largest gap of \nSearchMaxGap\%. We state clearly that the result is not a certified global optimum.
 
 \emph{Evaluator.} We compared the finite-iteration simulation with a second evaluator that computes the maximum circuit mean itself. On \nEvalN{} random instances the largest relative difference was \nEvalMaxDev, that is, rounding error. The averaging window therefore has no visible effect on the results.
 
@@ -123,7 +122,7 @@ CXL validation: Since no experiments were conducted on actual CXL hardware, the 
 \begin{concern}
 Related work and references: The distinction between the proposed approach and existing balanced placement strategies, particularly LOIP [7] and balanced sequences [29], could be further emphasized. Additionally, please complete the bibliographic information for references [4], [5], [7], [18], and [31].
 \end{concern}
-\response \emph{LOIP} distributes offloaded layers evenly as a design choice; its optimality theorem concerns how many layers each device receives and offloads, not where the resident layers are placed. It does not state when even spreading is optimal or unnecessary, nor the cost of the alternative. We optimise the positions for a fixed number of resident layers and prove all three. \emph{Balanced sequences} are proved optimal for routing customers in an infinite sequence, by multimodularity. Our system is a finite cyclic sequence that couples two resources through a bounded ring of buffers, and the proof uses a tiling argument, which also yields the value attained, the buffer condition and the closed form for a contiguous block. We say what is shared: the notion of a balanced sequence and its window property.
+\response \emph{LOIP} distributes offloaded layers evenly as a design choice; its optimality theorem concerns how many layers each device receives and offloads, not where the resident layers are placed. It does not state when even spreading is optimal or unnecessary, nor the cost of the alternative. We optimise the positions for a fixed number of resident layers and, for layers of equal cost, prove when even spreading is optimal, when position is irrelevant, and what a contiguous block costs. \emph{Balanced sequences} are proved optimal for routing customers in an infinite sequence, by multimodularity. Our system is a finite cyclic sequence that couples two resources through a bounded ring of buffers, and the proof uses a tiling argument, which also yields the value attained, the buffer condition and the closed form for a contiguous block. The manuscript states what is shared: the notion of a balanced sequence and its window property.
 
 \action New paragraph ``Relation to balanced placement in earlier work'' in Section~\ref{sec:related} and revised entries in Table~\ref{tab:related}. The five references now have the arXiv identifier, subject class, month, year and DOI. All five are preprints, and we cite them as such.
 
@@ -133,12 +132,12 @@ Clarify that optimal placement is mathematically established for uniform layers 
 \end{concern}
 \response We agree. The optimality results hold for layers with equal compute times and equal copy times under the pipeline assumptions A1--A4, and we do not claim them for other cases.
 
-\action This is now stated in the abstract, in the contributions (Section~\ref{sec:intro}), at the start of Section~\ref{sec:theory}, in Table~\ref{tab:evidence} and in the conclusion. Section~\ref{sec:theory} adds that equal layer sizes alone are not sufficient.
+\action The abstract states the equal-cost condition. The full statement is given in the contributions (Section~\ref{sec:intro}), at the start of Section~\ref{sec:theory}, in Table~\ref{tab:evidence} and in the conclusion. Section~\ref{sec:theory} adds that equal layer sizes alone are not sufficient.
 
 \begin{concern}
 Emphasize that the reported 1.50$\times$ speedup was achieved under locked GPU clock conditions.
 \end{concern}
-\response We agree. The \nMeasPenaltyMax$\times$ was measured with the clock locked at \nClockHighMHz~MHz. At default clocks the largest speedup of the same layer kernels on the T4 is \nUnlockedPenaltyMax$\times$. On the second GPU, which runs at default clocks, it is \nAdaTop$\times$.
+\response We agree. The \nMeasPenaltyMax$\times$ was measured with the clock locked at \nClockHighMHz~MHz. At default clocks the largest speedup of the same layer kernels on the T4 is \nUnlockedPenaltyMax$\times$. On the second GPU, which runs at default clocks, it is \nAdaTop$\times$. For the complete model at default clocks it is \nLlmDefTop$\times$ on the T4 and \nAdaLlmTop$\times$ on the second GPU.
 
 \action The clock condition now accompanies the number in the abstract, the contributions, Sections~\ref{sec:res-placement} and~\ref{sec:res-power}, Table~\ref{tab:evidence} and the conclusion, and the default-clock value is given next to it in the abstract, the contributions and the conclusion.
 
@@ -159,7 +158,7 @@ Clearly distinguish experimentally measured results from theoretical CXL perform
 \begin{concern}
 Complete the publication details for references [4], [5], [7], [18], and [31].
 \end{concern}
-\response Done. All five are arXiv preprints.
+\response We have completed them. All five are arXiv preprints.
 
 \action The entries now contain the arXiv identifier, subject class, month, year and DOI. Former [18] is now [19].
 
@@ -168,7 +167,7 @@ Correct minor grammatical and formatting issues.
 \end{concern}
 \response We proofread the whole manuscript.
 
-\action \PENDING{final proofreading pass; list the kinds of correction}. All corrections are highlighted.
+\action We corrected grammar and unclear sentences, defined abbreviations at first use, made spelling, number formatting and the names of quantities consistent (``iteration time'' and ``resident layers'' in the text and in all figures), and moved figure labels that overlapped with curves. The proofreading also found three factual slips in the submitted version, which are corrected: the ratio $f/c$ of our workloads ranges from \nRatioMin{} to \nRatioMax, not to 5.65 (Section~\ref{sec:method}); four, not five, of the 8B runs with a reduced clock have 12 resident layers (Section~\ref{sec:res-acc}); and the statements on when placement matters although copies dominate now give the exact condition (Sections~\ref{sec:res-placement} and~\ref{sec:discussion}).
 
 \begin{concern}
 (From the additional questions.) Testing on a single GPU type limits the generalizability of the results.
@@ -178,6 +177,8 @@ Correct minor grammatical and formatting issues.
 \action New Section~\ref{sec:res-ada} with measurements on an RTX 5000 Ada laptop GPU. The limitations in Section~\ref{sec:discussion} state that this architecture was measured on one machine only.
 
 \bigskip
+\textbf{Revised figures.} Changes inside figures cannot be highlighted. The labels of Figures~\ref{fig:accuracy}--\ref{fig:bandwidth} were revised for wording and legibility, and the two placements now have the same colours in all figures. Figures~\ref{fig:penalty} and~\ref{fig:slots} now show only the calibrated model of Section~\ref{sec:model} and no longer a variant with copy contention that the text did not define. The measured data in the figures are unchanged.
+
 We hope that the revised manuscript meets the expectations of the reviewers and the Associate Editor.
 
 Sincerely,\\
