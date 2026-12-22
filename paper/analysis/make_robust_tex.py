@@ -233,9 +233,10 @@ Workload & Clock & $f/c$ & $r$ & Contiguous & Balanced & Split & Contiguous & Ba
              nSplitRest=f"{math.ceil(100 * max(rest)) / 100:.2f}", nSplitCells=len(rest), nSplitAll=len(cells), nSplitPart=f"{math.ceil(10 * s['part_copy_excess_pct'][1]) / 10:.1f}")
     dips = s["clock_dips"]
     assert not s["lost_lock"]
-    m["nSplitClockText"] = ("The lock held in all runs." if not dips else
-                            f"The lock held except in {WORDS.get(len(dips), len(dips))} run{'s' if len(dips) > 1 else ''}, in which a clock sample fell "
-                            f"briefly to {min(d[5] for d in dips):.0f}~MHz; these runs are included.")
+    top_e = max(dips, key=lambda d: abs(d["err_pct"]), default=None)
+    assert dips and abs(abs(top_e["err_pct"]) - s["err_all"]["max"]) < 1e-9  # the text says the largest error is among them
+    m.update(nSplitDips=len(dips), nSplitDipMin=f"{min(d['clock_min'] for d in dips):.0f}",
+             nSplitDipMean=f"{min(d['clock_mean'] for d in dips):.0f}", nSplitSteadyMax=f"{s['err_steady_clock']['max']:.2f}")
 
 
 def write(res):
