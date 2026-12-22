@@ -29,6 +29,7 @@ The main changes are:
 \item measurements with a complete Llama-3.2-3B model with trained weights (Section~\ref{sec:res-llm}), and measurements on a second GPU architecture, an NVIDIA RTX 5000 Ada laptop GPU (Section~\ref{sec:res-ada});
 \item \nRobSess{} repeated sessions on separate machines with ten random placements per configuration, variability measures and a test of predictions across sessions (Section~\ref{sec:res-robust});
 \item an explanation and a direct test of the larger error at default clocks (Section~\ref{sec:res-power});
+\item a comparison with a scheme that splits every layer, as in FlexGen (Section~\ref{sec:res-split});
 \item a corrected Algorithm~\ref{alg:place} and a full description of the evaluator and the local search (Section~\ref{sec:nonuniform});
 \item a table that separates what is proved, measured and predicted (Table~\ref{tab:evidence});
 \item an extended comparison with LOIP and with balanced sequences (Section~\ref{sec:related}), and complete references.
@@ -132,7 +133,7 @@ Clarify that optimal placement is mathematically established for uniform layers 
 \end{concern}
 \response We agree. The optimality results hold for layers with equal compute times and equal copy times under the pipeline assumptions A1--A4, and we do not claim them for other cases.
 
-\action The abstract states the equal-cost condition. The full statement is given in the contributions (Section~\ref{sec:intro}), at the start of Section~\ref{sec:theory}, in Table~\ref{tab:evidence} and in the conclusion. Section~\ref{sec:theory} adds that equal layer sizes alone are not sufficient. We also state more precisely that the results concern runtimes that keep or stream whole layers: the limitations in Section~\ref{sec:discussion} explain what the model gives when every layer is split instead.
+\action The abstract states the equal-cost condition. The full statement is given in the contributions (Section~\ref{sec:intro}), at the start of Section~\ref{sec:theory}, in Table~\ref{tab:evidence} and in the conclusion. Section~\ref{sec:theory} adds that equal layer sizes alone are not sufficient. We also state more precisely that the results concern runtimes that keep or stream whole layers: new Section~\ref{sec:res-split} with Table~\ref{tab:split} measures the alternative of keeping the same fraction of every layer resident (\nSplitN{} runs on the T4). It matches the balanced placement within \nSplitRest\% in \nSplitCells{} of \nSplitAll{} configurations and is faster only with two slots in the band $c<f<2c$, as the model predicts.
 
 \begin{concern}
 Emphasize that the reported 1.50$\times$ speedup was achieved under locked GPU clock conditions.

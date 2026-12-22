@@ -194,6 +194,45 @@ Workload & $f/c$ & $k$ & Bal. & Cont. & Model & Bal. & Cont. & Model & Bal. & Co
 """)
 
 
+def split_tex(m, s):
+    """Table and macros for the comparison with a split of every layer."""
+    cells = {(r["workload"], r["r"], r["k"]): r for r in s["rows"]}
+    body = []
+    for w in dict.fromkeys(r["workload"] for r in s["rows"]):
+        for i, r in enumerate((7, 14, 21)):
+            v = [f"{cells[(w, r, k)][p]['over_bound']:.3f}" for k in (2, 3) for p in ("contiguous_first", "balanced", "split")]
+            head = [wname(w), mhz(float(w.split("@")[1])), f"{s['f_over_c'][w]:.2f}"] if i == 0 else ["", "", ""]
+            body.append(" & ".join(head + [str(r)] + v) + "\\\\")
+        body.append("\\addlinespace")
+    open(os.path.join(ROOT, "paper", "tab_split.tex"), "w").write(r"""\begin{table*}[t]
+\centering
+\caption{Whole-layer placements and a split of every layer (Llama-3.2-3B layer kernels, Tesla T4, locked clock in MHz): measured iteration time relative to the lower bound $\max(Lc,mf)$, mean over \nSplitSess{} sessions with three runs each. All three schemes keep the same amount of weights resident.}
+\label{tab:split}
+\small
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+ & & & & \multicolumn{3}{c}{$k=2$} & \multicolumn{3}{c}{$k=3$}\\
+\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+Workload & Clock & $f/c$ & $r$ & Contiguous & Balanced & Split & Contiguous & Balanced & Split\\
+\midrule
+""" + "\n".join(body[:-1]) + r"""
+\bottomrule
+\end{tabular}
+\end{table*}
+""")
+    diff = {k: 100 * (v["balanced"]["over_bound"] / v["split"]["over_bound"] - 1) for k, v in cells.items()}
+    top = max(diff, key=diff.get)
+    assert top == ("pre:768@450", 7, 2), top
+    rest = [abs(v) for k, v in diff.items() if k != top]
+    m.update(nSplitSess=WORDS[len(s["sessions"])], nSplitN=s["runs"], nSplitErr=f"{s['err_all']['mean']:.2f}",
+             nSplitErrMax=f"{s['err_all']['max']:.2f}", nSplitOwnErr=f"{s['err']['split']['mean']:.2f}",
+             nSplitBalExcess=f"{100 * (cells[top]['balanced']['over_bound'] - 1):.1f}",
+             nSplitBalPred=f"{100 * (cells[top]['balanced']['model_over_bound'] - 1):.1f}",
+             nSplitOver=f"{100 * (cells[top]['split']['over_bound'] - 1):.1f}",
+             nSplitMax=f"{100 * (max(v['split']['over_bound'] for v in cells.values()) - 1):.1f}",
+             nSplitRest=f"{math.ceil(100 * max(rest)) / 100:.2f}", nSplitCells=len(rest), nSplitAll=len(cells), nSplitPart=f"{s['part_copy_excess_pct'][1]:.1f}")
+
+
 def write(res):
     m = {}
     s = load("search_study.json")
@@ -221,6 +260,9 @@ def write(res):
         ada_tex(m, a)
     if res:
         robust_macros(m, res["t4_robust"])
+    s = load("split.json")
+    if s:
+        split_tex(m, s)
     for s in load("llm.json") or []:
         llm_macros(m, s)
     with open(os.path.join(ROOT, "paper", "numbers_robust.tex"), "w") as fh:

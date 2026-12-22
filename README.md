@@ -6,7 +6,7 @@ Offloaded Large Language Model Inference".
 | Path | Content |
 |---|---|
 | `placement/` | Iteration-time model, placements, Algorithm 1 and the local search |
-| `runtime/` | GPU runtimes: layer kernels (`stream_bench.py`, `robust_bench.py`, `local_session.py`) and the complete model (`full_llm.py`) |
+| `runtime/` | GPU runtimes: layer kernels (`stream_bench.py`, `robust_bench.py`, `split_bench.py`, `local_session.py`) and the complete model (`full_llm.py`) |
 | `results/raw/` | Logs of all measurement sessions |
 | `results/summary/` | Tables derived from the logs |
 | `paper/` | Manuscript source, figures and the analysis scripts in `paper/analysis/` |
@@ -20,7 +20,8 @@ Offloaded Large Language Model Inference".
     python paper/analysis/analyze.py --out-root OUT     # main T4 runs, figures and numbers
     python paper/analysis/llm.py                        # complete model
     python paper/analysis/second_gpu.py                 # RTX 5000 Ada
-    python paper/analysis/robust.py                     # repeated sessions
+    python paper/analysis/split.py                      # split of every layer
+    python paper/analysis/robust.py                     # repeated sessions, LaTeX numbers and tables
     python paper/make_ieee.py OUT                       # manuscript (needs pdflatex)
 
 New measurements need an NVIDIA GPU with PyTorch; see the docstring of each file in `runtime/`.

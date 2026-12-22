@@ -13,7 +13,7 @@ The main changes are:
 \begin{enumerate}\setlength{\itemsep}{2pt}
 \item \textbf{A complete language model.} Llama-3.2-3B-Instruct with its trained weights now runs with streamed layers and produces the same output tokens as the all-resident model. With a locked clock the contiguous block is up to 1.40$\times$ slower than even spreading on a Tesla T4.
 \item \textbf{A second GPU architecture.} We repeated the measurements on an NVIDIA RTX 5000 Ada laptop GPU at default clocks, with layer kernels (up to 1.47$\times$) and with the complete model (up to 1.40$\times$).
-\item \textbf{Repeated measurements.} Four further sessions on the T4 with more random placements and repetitions quantify the variability and separate calibrated from predictive accuracy.
+\item \textbf{Repeated measurements.} Four further sessions on the T4 with more random placements and repetitions quantify the variability and separate calibrated from predictive accuracy. A further experiment compares even spreading with keeping a fraction of every layer resident.
 \item \textbf{Scope and clarity.} The clock settings, the conditions of the theorems and of Algorithm~1, the local search, and the key--value cache simplification are stated precisely. Measured results are separated from the theoretical predictions for CXL memory, for which no device was measured.
 \item \textbf{Related work and references.} The two closest works are discussed in detail, and the incomplete references are completed.
 \end{enumerate}
