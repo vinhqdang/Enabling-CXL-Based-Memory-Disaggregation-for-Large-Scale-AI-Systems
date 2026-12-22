@@ -77,7 +77,7 @@ PREAMBLE = r"""\documentclass{ieeeaccess}
 
 \newcommand{\Res}{R}
 \newcommand{\per}{P}
-""" + open(os.path.join(HERE, "numbers.tex")).read() + r"""
+""" + (open(os.path.join(HERE, "numbers.tex")).read() + open(os.path.join(HERE, "numbers_robust.tex")).read()) + r"""
 \begin{document}
 \history{Date of publication xxxx 00, 0000, date of current version xxxx 00, 0000.}
 \doi{10.1109/ACCESS.2017.DOI}

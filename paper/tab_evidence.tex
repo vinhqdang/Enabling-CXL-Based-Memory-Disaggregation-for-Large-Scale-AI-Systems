@@ -1,0 +1,17 @@
+\begin{table*}[t]
+\centering
+\caption{Status of the main statements. Only the rows marked ``measured'' are supported by experiments, all of them with page-locked host memory.}
+\label{tab:evidence}
+\small
+\begin{tabular}{p{7.4cm}p{2.2cm}p{6.6cm}}
+\toprule
+Statement & Status & Conditions\\
+\midrule
+Residents do not help if $f\le c$; balanced placement attains $\max(Lc,mf)$; closed form for a contiguous block (Theorems~\ref{thm:compute}--\ref{thm:contig}) & proved & uniform compute and copy times, A1--A4\\
+Mean model error \nAccMape\%, contiguous placement up to \nMeasPenaltyMax$\times$ slower & measured & Tesla T4, SM clock locked at \nClockLowMHz{} or \nClockHighMHz~MHz, simplified layer kernels, per-layer times from the same session\\
+Balanced never more than 1\% slower, contiguous up to \nUnlockedPenaltyMax$\times$ slower, mean model error \nUnlockedMape\% & measured & Tesla T4, default clocks, simplified layer kernels\\
+Placement with the output head as a unit (Figure~\ref{fig:nonuniform}) & predicted & model with measured per-unit times; search without optimality guarantee\\
+Iteration time on faster paths and on CXL memory (Figure~\ref{fig:bandwidth}) & predicted & constant copy time per layer; no CXL device was measured\\
+\bottomrule
+\end{tabular}
+\end{table*}
