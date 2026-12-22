@@ -230,7 +230,12 @@ Workload & Clock & $f/c$ & $r$ & Contiguous & Balanced & Split & Contiguous & Ba
              nSplitBalPred=f"{100 * (cells[top]['balanced']['model_over_bound'] - 1):.1f}",
              nSplitOver=f"{100 * (cells[top]['split']['over_bound'] - 1):.1f}",
              nSplitMax=f"{100 * (max(v['split']['over_bound'] for v in cells.values()) - 1):.1f}",
-             nSplitRest=f"{math.ceil(100 * max(rest)) / 100:.2f}", nSplitCells=len(rest), nSplitAll=len(cells), nSplitPart=f"{s['part_copy_excess_pct'][1]:.1f}")
+             nSplitRest=f"{math.ceil(100 * max(rest)) / 100:.2f}", nSplitCells=len(rest), nSplitAll=len(cells), nSplitPart=f"{math.ceil(10 * s['part_copy_excess_pct'][1]) / 10:.1f}")
+    dips = s["clock_dips"]
+    assert not s["lost_lock"]
+    m["nSplitClockText"] = ("The lock held in all runs." if not dips else
+                            f"The lock held except in {WORDS.get(len(dips), len(dips))} run{'s' if len(dips) > 1 else ''}, in which a clock sample fell "
+                            f"briefly to {min(d[5] for d in dips):.0f}~MHz; these runs are included.")
 
 
 def write(res):

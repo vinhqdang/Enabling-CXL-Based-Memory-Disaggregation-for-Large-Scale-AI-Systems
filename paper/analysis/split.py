@@ -30,7 +30,7 @@ def part_times(path, s):
 
 def main():
     cells = collections.defaultdict(lambda: collections.defaultdict(list))
-    err, lost, checks, cvs, slow = collections.defaultdict(list), [], [], [], []
+    err, lost, checks, cvs, slow, dips = collections.defaultdict(list), [], [], [], [], []
     ratio = collections.defaultdict(list)
     paths = sorted(glob.glob(os.path.join(RAW, "t4_split_S*.log")))
     for path in paths:
@@ -45,7 +45,10 @@ def main():
             L = len(c)
             ratio[wl].append(st.mean(f) / st.mean(c))
             per = collections.defaultdict(list)
+            lock = float(wl.split("@")[1])
             for r in runs:
+                if r["sm_clock_min"] < lock:
+                    dips.append((s["name"], wl, r["placement"], r["r"], r["k"], r["sm_clock_min"]))
                 split = r["placement"] == "split"
                 p = (cycle_time(c, [fp[(wl, r["r"])]] * L, set(), r["k"]) if split
                      else cycle_time(c, f, set(r["resident"]), r["k"]))
@@ -71,7 +74,7 @@ def main():
         rows.append(row)
     out = {"sessions": [os.path.basename(p)[:-4] for p in paths], "runs": sum(map(len, err.values())), "rows": rows,
            "err": {k: err_stats(v) for k, v in err.items()}, "err_all": err_stats([x for v in err.values() for x in v]),
-           "f_over_c": {w: st.mean(v) for w, v in ratio.items()}, "lost_lock": lost,
+           "f_over_c": {w: st.mean(v) for w, v in ratio.items()}, "lost_lock": lost, "clock_dips": dips,
            "checks": len(checks), "checks_equal": sum(e for e, _ in checks), "finite_min": min(f for _, f in checks),
            "cv_max_pct": max(cvs), "part_copy_excess_pct": [min(slow), max(slow)]}
     json.dump(out, open(os.path.join(ROOT, "results", "summary", "split.json"), "w"), indent=1)

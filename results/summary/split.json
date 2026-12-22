@@ -647,6 +647,24 @@
   "dec:64:512@570": 1.8754893141960072
  },
  "lost_lock": [],
+ "clock_dips": [
+  [
+   "t4_split_S2",
+   "dec:64:512@570",
+   "balanced",
+   14,
+   2,
+   555.0
+  ],
+  [
+   "t4_split_S2",
+   "dec:64:512@570",
+   "split",
+   14,
+   2,
+   555.0
+  ]
+ ],
  "checks": 24,
  "checks_equal": 24,
  "finite_min": 1.0,
