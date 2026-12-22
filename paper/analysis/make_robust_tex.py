@@ -88,7 +88,7 @@ def llm_macros(m, s):
     dev = max(abs(x - 1) for r in cb for x in [r["contig"], *r["rand"]])
     used = (f"All {s['total']} runs met it." if s["used"] == s["total"] else f"Of the {s['total']} runs, {s['used']} met it.")
     m.update(nLlmN=s["total"], nLlmUsedText=used, nLlmMape=f"{s['stable']['mean']:.2f}", nLlmMax=f"{s['stable']['max']:.2f}",
-             nLlmTop=f"{top['contig']:.2f}", nLlmTopModel=f"{top['contig_model']:.2f}", nLlmCbDev=f"{100 * dev:.1f}")
+             nLlmTop=f"{top['contig']:.2f}", nLlmTopModel=f"{top['contig_model']:.2f}", nLlmCbDev=f"{100 * dev:.1f}", nLlmDipN=s["dip_n"], nLlmDipMhz=f"{s['dip_mhz']:.0f}")
     wl = list(dict.fromkeys(r["workload"] for r in s["rows"]))
     cells = {(r["workload"], r["r"], r["k"]): r for r in s["rows"]}
     body = []
