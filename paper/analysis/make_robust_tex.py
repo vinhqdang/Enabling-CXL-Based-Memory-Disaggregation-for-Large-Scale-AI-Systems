@@ -78,7 +78,48 @@ Workload & Clock & $r$ & $k$ & $n$ & Balanced & Contiguous & Model & Random (mea
 
 
 def llm_macros(m, s):
-    pass
+    if s["name"] == "t4_llm_llama3b_lock450":  # session without copy tests
+        m.update(nLlmDistN=s["total"], nLlmDist=f"{s['all']['mean']:.1f}")
+        return
+    if s["name"] != "t4_llm_llama3b_lock450_B":
+        return
+    top = max(s["rows"], key=lambda r: r["contig"])
+    cb = [r for r in s["rows"] if r["fc"] < 1]
+    dev = max(abs(x - 1) for r in cb for x in [r["contig"], *r["rand"]])
+    used = (f"All {s['total']} runs met it." if s["used"] == s["total"] else f"Of the {s['total']} runs, {s['used']} met it.")
+    m.update(nLlmN=s["total"], nLlmUsedText=used, nLlmMape=f"{s['stable']['mean']:.2f}", nLlmMax=f"{s['stable']['max']:.2f}",
+             nLlmTop=f"{top['contig']:.2f}", nLlmTopModel=f"{top['contig_model']:.2f}", nLlmCbDev=f"{100 * dev:.1f}")
+    wl = list(dict.fromkeys(r["workload"] for r in s["rows"]))
+    cells = {(r["workload"], r["r"], r["k"]): r for r in s["rows"]}
+    body = []
+    for w in wl:
+        kind, a = w.split(":")[:2]
+        a = f"{int(a):,}".replace(",", "\\,")
+        name = f"prefill $T={a}$" if kind == "pre" else f"decode $B={a}$"
+        for k in (2, 3):
+            fc = s["workloads"][w]["fc"]
+            row = [name if k == 2 else "", f"{fc:.2f}" if k == 2 else "", str(k)]
+            for r in (7, 14, 21):
+                x = cells[w, r, k]
+                row += [f"{x['balanced_ms']:.1f}", f"{x['contig']:.3f}", f"{x['contig_model']:.3f}"]
+            body.append(" & ".join(row) + "\\\\")
+        body.append("\\addlinespace")
+    open(os.path.join(ROOT, "paper", "tab_llm.tex"), "w").write(r"""\begin{table*}[t]
+\centering
+\caption{Complete Llama-3.2-3B-Instruct on the Tesla T4 (450~MHz). For each number of resident layers $r$: iteration time of the balanced placement (Bal., ms) and iteration time of the contiguous-first placement relative to it, measured (Cont.) and predicted (Model).}
+\label{tab:llm}
+\small
+\begin{tabular}{lrrrrrrrrrrr}
+\toprule
+ & & & \multicolumn{3}{c}{$r=7$} & \multicolumn{3}{c}{$r=14$} & \multicolumn{3}{c}{$r=21$}\\
+\cmidrule(lr){4-6}\cmidrule(lr){7-9}\cmidrule(lr){10-12}
+Workload & $f/c$ & $k$ & Bal. & Cont. & Model & Bal. & Cont. & Model & Bal. & Cont. & Model\\
+\midrule
+""" + "\n".join(body[:-1]) + r"""
+\bottomrule
+\end{tabular}
+\end{table*}
+""")
 
 
 def write(res):

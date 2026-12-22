@@ -1,0 +1,25 @@
+\begin{table*}[t]
+\centering
+\caption{Complete Llama-3.2-3B-Instruct on the Tesla T4 (450~MHz). For each number of resident layers $r$: iteration time of the balanced placement (Bal., ms) and iteration time of the contiguous-first placement relative to it, measured (Cont.) and predicted (Model).}
+\label{tab:llm}
+\small
+\begin{tabular}{lrrrrrrrrrrr}
+\toprule
+ & & & \multicolumn{3}{c}{$r=7$} & \multicolumn{3}{c}{$r=14$} & \multicolumn{3}{c}{$r=21$}\\
+\cmidrule(lr){4-6}\cmidrule(lr){7-9}\cmidrule(lr){10-12}
+Workload & $f/c$ & $k$ & Bal. & Cont. & Model & Bal. & Cont. & Model & Bal. & Cont. & Model\\
+\midrule
+prefill $T=256$ & 3.35 & 2 & 350.0 & 1.049 & 1.050 & 234.4 & 1.220 & 1.221 & 144.2 & 1.404 & 1.411\\
+ &  & 3 & 349.9 & 1.004 & 1.004 & 234.2 & 1.148 & 1.148 & 145.1 & 1.282 & 1.295\\
+\addlinespace
+prefill $T=512$ & 1.79 & 2 & 350.3 & 1.160 & 1.164 & 265.6 & 1.337 & 1.344 & 264.8 & 1.140 & 1.142\\
+ &  & 3 & 350.3 & 1.113 & 1.117 & 265.6 & 1.273 & 1.279 & 264.7 & 1.078 & 1.079\\
+\addlinespace
+prefill $T=1\,024$ & 0.93 & 2 & 509.3 & 1.000 & 1.000 & 508.7 & 0.997 & 1.000 & 504.1 & 1.000 & 1.000\\
+ &  & 3 & 508.1 & 1.006 & 1.000 & 507.7 & 0.996 & 1.002 & 503.8 & 1.001 & 0.998\\
+\addlinespace
+decode $B=16$ & 6.04 & 2 & 350.0 & 1.003 & 1.004 & 234.0 & 1.074 & 1.074 & 116.5 & 1.312 & 1.311\\
+ &  & 3 & 349.8 & 1.004 & 1.004 & 234.1 & 1.006 & 1.006 & 116.5 & 1.171 & 1.168\\
+\bottomrule
+\end{tabular}
+\end{table*}
